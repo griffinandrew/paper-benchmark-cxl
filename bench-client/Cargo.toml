@@ -1,0 +1,35 @@
+[package]
+name = "paper-bench-client"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0"
+description = "Replays a paper-benchmark trace against a paper-server over TCP."
+
+# Deliberately NOT a member of any workspace and deliberately WITHOUT a
+# `paper-cache` dependency.
+#
+# `paper-cache` installs `FastAlloc` as the process `#[global_allocator]`, and
+# `FastAlloc` routes every allocation through the NUMA-bound jemalloc arenas and
+# extent hooks the CACHE needs. A load generator that links the cache therefore
+# allocates its own trace buffers and latency vectors out of the very pools it
+# is trying to measure. Keeping the dependency out of this manifest is what
+# makes that impossible rather than merely unlikely.
+#
+# It also sidesteps a second problem: the parent benchmark's manifest pins a
+# hardcoded `paper-cache` feature list naming 20 designs that f1f5d88 deleted,
+# so `cargo build` there fails to resolve at all today. This crate does not care.
+[workspace]
+
+[dependencies]
+# Stock jemalloc: same allocator family as the cache, so size-class behaviour
+# stays comparable, but no extent hooks and no node binding.
+tikv-jemallocator = "0.6"
+
+clap = { version = "4.5.40", features = ["derive"] }
+kwik = "1.18.6"
+byteorder = "1.5.0"
+crossbeam-channel = "0.5.15"
+
+[[bin]]
+name = "paper-bench-client"
+path = "src/main.rs"
