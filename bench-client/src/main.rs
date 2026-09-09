@@ -372,7 +372,12 @@ fn main() {
 		},
 	}
 
-	let mut gets = Latency::new();
+	// Hits and misses are separate operations -- a miss does no copy and no
+	// allocation -- and the in-process benchmark times only hits. Folding them
+	// together would deflate the get figure by the miss ratio and make it
+	// incomparable with every number measured in-process.
+	let mut get_hits = Latency::new();
+	let mut get_misses = Latency::new();
 	let mut sets = Latency::new();
 	let mut hits = 0u64;
 	let mut misses = 0u64;
@@ -385,12 +390,16 @@ fn main() {
 			Command::Get => {
 				let t0 = Instant::now();
 				let hit = client.get(access.key)?;
-				gets.record(t0.elapsed().as_nanos() as u64);
+				let nanos = t0.elapsed().as_nanos() as u64;
 
 				match hit {
-					true => hits += 1,
+					true => {
+						hits += 1;
+						get_hits.record(nanos);
+					},
 					false => {
 						misses += 1;
+						get_misses.record(nanos);
 
 						// Read-through: the miss is followed by the write the
 						// application would have done. Timed as a SET.
@@ -449,7 +458,7 @@ fn main() {
 
 	let elapsed = started.elapsed();
 
-	report(&args, elapsed, replayed, hits, misses, &gets, &sets);
+	report(&args, elapsed, replayed, hits, misses, &get_hits, &get_misses, &sets);
 
 	match client.self_stats() {
 		Ok(report) => {
@@ -466,7 +475,8 @@ fn report(
 	replayed: u64,
 	hits: u64,
 	misses: u64,
-	gets: &Latency,
+	get_hits: &Latency,
+	get_misses: &Latency,
 	sets: &Latency,
 ) {
 	let mut out = String::new();
@@ -491,7 +501,7 @@ fn report(
 
 	let _ = writeln!(out, "\nop      count            mean       p50       p90       p99      p999");
 
-	for (name, l) in [("get", gets), ("set", sets)] {
+	for (name, l) in [("get(hit)", get_hits), ("get(miss)", get_misses), ("set", sets)] {
 		if l.count == 0 {
 			continue;
 		}
