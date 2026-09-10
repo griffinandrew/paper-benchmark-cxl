@@ -12,9 +12,10 @@
 //!
 //! A trace record is **25 bytes** (`Access::chunk_size()`), and the object's
 //! value bytes are *not* in the trace at all — `Access::from_chunk`
-//! synthesizes them locally from the record's `value_size` field
-//! (`[0u8].repeat(value_size)`). So the network carries only the record
-//! stream, never the ~16 KB objects.
+//! synthesizes them locally from the record's `value_size` field, by
+//! borrowing one shared all-zero buffer (`access::zero_value`). So the
+//! network carries only the record stream, never the ~16 KB objects, and
+//! decoding a record allocates nothing for them either.
 //!
 //! At this benchmark's measured throughput (~120K accesses/sec against a
 //! hybrid cache) that is **~3 MB/s, about 23 Mbit/s**. Even a 100 Mbit link

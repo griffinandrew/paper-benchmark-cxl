@@ -58,7 +58,7 @@ TTL, give a zero-size GET the largest size its key is ever seen at, and leave
 a GET that reported a real size alone. Then replay with:
 
 ```bash
-paper-benchmark --trace out.bin --client-type read-through
+paper-benchmark --trace-path out.bin --client-type read-through
 ```
 
 `--sari` is the other preset, reproducing the 20-byte `FilteredTwitter_Binary`

@@ -385,10 +385,21 @@ impl BenchmarkClient {
             },
 
             Command::Set => {
-                let size = access.value.len() as u64;
+                // `Access::value` now borrows one shared zero buffer (see
+                // `access::zero_value`), while `CacheBackend::set` takes
+                // ownership, so this is where the bytes get materialized.
+                //
+                // Deliberately BEFORE `Instant::now()`. The old code paid
+                // this allocation in `from_chunk`, outside the timed region;
+                // doing it after the clock started would fold an ~16 KB
+                // malloc into the measured set latency and silently inflate
+                // every set number in the sweep.
+                let value = access.value.into_owned().into_boxed_slice();
+
+                let size = value.len() as u64;
                 let start_time = Instant::now();
 
-                self.client.set(access.key, access.value, access.ttl)?;
+                self.client.set(access.key, value, access.ttl)?;
 
                 self.stats.store_set_time(start_time);
                 self.stats.store_set_size(size);
@@ -425,9 +436,14 @@ impl BenchmarkClient {
                 let len = GET_BUF.with(|b| b.borrow().len());
                 self.stats.store_get_size(len as u64);
             } else {
-                let size = access.value.len() as u64;
+                // Materialized before the clock starts -- see the note in
+                // `handle_lookaside`. Only a miss reaches here, so a hit now
+                // never touches the value bytes at all.
+                let value = access.value.into_owned().into_boxed_slice();
+
+                let size = value.len() as u64;
                 let set_start_time = Instant::now();
-                self.client.set(access.key, access.value, access.ttl)?;
+                self.client.set(access.key, value, access.ttl)?;
                 self.stats.store_set_time(set_start_time);
                 self.stats.store_set_size(size);
             }
@@ -452,10 +468,15 @@ impl BenchmarkClient {
 
             Ok(None) => {
                 // miss -> perform set to populate backend
-                let size = access.value.len() as u64;
+                //
+                // Materialized before the clock starts -- see the note in
+                // `handle_lookaside`.
+                let value = access.value.into_owned().into_boxed_slice();
+
+                let size = value.len() as u64;
                 let set_start_time = Instant::now();
 
-                self.client.set(access.key, access.value, access.ttl)?;
+                self.client.set(access.key, value, access.ttl)?;
 
                 self.stats.store_set_time(set_start_time);
                 self.stats.store_set_size(size);
