@@ -1,0 +1,14 @@
+raw_lines:              5333543178
+raw_unparsed_lines:     0
+raw_gets:               1998365768
+bin_records:            1995856345
+sampled_keys:           5630240 (100341 never sized, 5314183 emitting)
+sampled_records:        7476185 (0.375% of the bin)
+keys_wrong_count:       0
+keys_wrong_ts_sequence: 0
+records_wrong_size:     0
+records_wrong_ttl:      0
+bin_keys_not_in_raw:    0
+bin_cmd_not_get:        0
+bin_ts_decreasing:      0
+RESULT cluster23 PASS

@@ -1,0 +1,11 @@
+=== 2026-09-15T12:01:38-04:00 waiting for fetch_convert.sh ALL_DONE
+2026-09-15T12:03:38-04:00 starting WSS tools for cluster26
+left after kill: 0
+running now: 3 (expect 3)
+2026-09-15T12:03:43-04:00 starting WSS tools for cluster50
+left after kill: 0
+running now: 0 (expect 3)
+2026-09-15T12:03:48-04:00 starting WSS tools for cluster53
+left after kill: 0
+running now: 1 (expect 3)
+=== 2026-09-15T12:03:53-04:00 WSS jobs launched

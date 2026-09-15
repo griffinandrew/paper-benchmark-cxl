@@ -1,0 +1,49 @@
+{
+ "stream": {
+  "cluster": 23,
+  "records": 1995856345,
+  "sum_size": 353561484629,
+  "mean_per_request": 177.14776191920765,
+  "cmd_nonzero": 0,
+  "ts_inversions": 0,
+  "ts_min": 0,
+  "ts_max": 622676000,
+  "span_days": 7.206898148148148,
+  "ttl_max": 2701,
+  "size_min": 6,
+  "size_max": 144355,
+  "ttl_pos_records": 1911751682,
+  "zero_key_records": 0,
+  "selected_records": 119447233,
+  "stream_seconds": 78.84874367713928
+ },
+ "mask": 15,
+ "subsets": {
+  "0x2": {
+   "sel_records": 119447233,
+   "distinct": 85050699,
+   "sum_obj_size": 19153854078,
+   "size_viol_records": 0,
+   "ttl_viol_records": 0,
+   "max_ne_first": 0,
+   "sum_req_size_sel": 22056712610,
+   "fills": 86160276,
+   "ttl_iters": 21,
+   "ttl_pos_objects": 85050416,
+   "peak_live_bytes": 10303718,
+   "peak_at_s": 582608,
+   "peak_live_objects": 57115,
+   "never_expiring_bytes": 21347,
+   "p25": 127,
+   "p25_c": 127,
+   "p50": 129,
+   "p50_c": 129,
+   "p75": 220,
+   "p75_c": 220,
+   "p99": 1082,
+   "p99_c": 1082,
+   "analyse_seconds": 42.53443360328674
+  }
+ },
+ "total_seconds": 125.71769714355469
+}

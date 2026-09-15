@@ -1,0 +1,18 @@
+file: cluster23.bin
+bytes: 49896408625
+records: 1995856345 (remainder 0 bytes)
+rec[0]: ts=0 cmd=0 key=13668336711047999515 vsize=8 ttl=0
+rec[1]: ts=0 cmd=0 key=7746016061754209352 vsize=132 ttl=0
+rec[2]: ts=0 cmd=0 key=8625836888981114094 vsize=97 ttl=0
+rec[3]: ts=0 cmd=0 key=2925846924832437879 vsize=127 ttl=120
+rec[4]: ts=0 cmd=0 key=12449836039950091407 vsize=131 ttl=0
+gets: 1995856345
+sets: 0
+bad_cmd_bytes: 0
+ts_order_violations: 0
+first_ts: 0
+last_ts: 622676000
+span: 622676000 (7.21 days if ms)
+value_size: min=6 max=144355 mean=177.1
+ttl: zero(None)=84104663 max=2701
+max_key: 18446744070423761101

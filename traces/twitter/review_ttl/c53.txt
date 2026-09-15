@@ -1,0 +1,10 @@
+label=cluster53 records=178433133 maxs=185078 badcmd=0 subsec_ts=0 nonmono=0 beyond=0
+distinct=2825288 size_mismatch_recs=0 ttl_mismatch_recs=0 ttl0_records=16347614 never_keys=379204 never_bytes=3610928362
+WSS_bytes=15081674461 WSS_GiB=14.0459 mean_object=5338.10 sum_req=1956602656188 mean_per_request=10965.47
+pct floor(q*(n-1)): p25=8 p50=96 p75=5049 p99=36630
+pct binwss ceil(q*n)-1: p25=8 p50=96 p75=5049 p99=36630
+set_ratio_infinite=0.015834 fills_ttl=2825288 set_ratio_ttl=0.015834 fills_ttl_inclusive_boundary=2825288 ratio=0.015834 max_fills_one_key=1
+paper_convention_infinite=0.9842:0.0158 paper_convention_ttl=0.9842:0.0158
+peak_live_bytes=15081674461 peak_live_GiB=14.0459 peak_at_s=185078 objects_at_peak=2825288 peak_live_objects=2825288 live_end_GiB=14.0459 live_end_objs=2825288 time_avg_live_GiB=11.7203
+keys_with_read_span_ge_ttl=0 (fills==distinct iff 0)
+ttl values (per key, runs >=0.1% of keys): 0:379204 1814400:411026 2592000:2028352 2592001:4658 min=0 max=2592001

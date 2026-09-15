@@ -1,0 +1,22 @@
+=== 2026-09-15T12:19:58-04:00 eval start: 23
+===== cluster23
+input_lines:         5333543178
+ops:                 get=1998365768 set=1717413497 incr=1462161693 delete=112967223 add=42634997
+unique_keys:         1441793798
+keys_with_size>0:    1416127494
+keys_with_ttl>0:     1422949799
+max_value_size_seen: 144355
+max_ttl_seen:        2701
+dropped_zero_gets:   2509423
+records_written:     1995856345
+records_ttl_none:    84104663
+output_bytes:        49896408625
+trace_span:          622676000 scaled units (7.21 days if ms)
+cluster23  records=1995856345  distinct=1360987963  mean/access=177 B  WSS_BYTES=306385394312  WSS_GB=285.34
+  per-ACCESS  n=1995856345     p1=6 p25=97 p50=128 p75=178 p90=355 p95=590 p99=970 p99.9=1946
+  per-OBJECT  n=1360987963     p1=6 p25=127 p50=129 p75=220 p90=519 p95=631 p99=1082 p99.9=2364
+EXIT=0
+cluster23,1995856345,1360987963,1378713346,0.690788,0.056,331882,0.152,908872,582552,0.000,358
+EXIT=0 EXIT=0 
+/dev/nvme0n1p2  1.8T  1.2T  524G  69% /
+=== 2026-09-15T13:59:26-04:00 EVAL_DONE

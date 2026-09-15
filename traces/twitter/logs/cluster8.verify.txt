@@ -1,0 +1,18 @@
+file: cluster8.bin
+bytes: 16392268550
+records: 655690742 (remainder 0 bytes)
+rec[0]: ts=0 cmd=0 key=9255060866243949583 vsize=11452 ttl=1380
+rec[1]: ts=0 cmd=0 key=2061012722759962722 vsize=13035 ttl=1380
+rec[2]: ts=0 cmd=0 key=7691200234848603550 vsize=10956 ttl=1380
+rec[3]: ts=0 cmd=0 key=229845468340541957 vsize=40313 ttl=1380
+rec[4]: ts=0 cmd=0 key=9385816044917929887 vsize=24355 ttl=1380
+gets: 655690742
+sets: 0
+bad_cmd_bytes: 0
+ts_order_violations: 0
+first_ts: 0
+last_ts: 628689000
+span: 628689000 (7.28 days if ms)
+value_size: min=88 max=2096128 mean=37879.1
+ttl: zero(None)=0 max=1381
+max_key: 18446659627346239332

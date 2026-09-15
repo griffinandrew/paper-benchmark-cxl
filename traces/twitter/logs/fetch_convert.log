@@ -1,0 +1,92 @@
+=== 2026-09-15T12:00:59-04:00 start: clusters 26 50 53
+/dev/nvme0n1p2  1.8T  917G  753G  55% /
+2026-09-15T12:01:31-04:00 cluster53 downloaded: 2084971699 bytes, zstd -t ok
+2026-09-15T12:01:47-04:00 cluster26 downloaded: 1377035307 bytes, zstd -t ok
+2026-09-15T12:02:02-04:00 cluster50 downloaded: 1540064858 bytes, zstd -t ok
+2026-09-15T12:02:02-04:00 converting cluster26
+2026-09-15T12:02:02-04:00 converting cluster50
+2026-09-15T12:02:02-04:00 converting cluster53
+--- cluster26: OK after 65s
+records: 110029212 (remainder 0 bytes)
+gets: 110029212
+sets: 0
+value_size: min=1 max=1967919 mean=1355.6
+ttl: zero(None)=9628 max=14401
+--- cluster50: OK after 51s
+records: 71123080 (remainder 0 bytes)
+gets: 71123080
+sets: 0
+value_size: min=352 max=483663 mean=82993.3
+ttl: zero(None)=152 max=1201
+--- cluster53: OK after 85s
+records: 178433133 (remainder 0 bytes)
+gets: 178433133
+sets: 0
+value_size: min=8 max=72633 mean=10965.5
+ttl: zero(None)=16347614 max=2592001
+/dev/nvme0n1p2  1.8T  930G  740G  56% /
+=== 2026-09-15T12:03:31-04:00 ALL_DONE
+=== 2026-09-15T12:13:11-04:00 start: clusters 3 7 35 45 49 8
+/dev/nvme0n1p2  1.8T  930G  740G  56% /
+2026-09-15T12:14:06-04:00 cluster45 downloaded: 1872045622 bytes, zstd -t ok
+2026-09-15T12:16:27-04:00 cluster3 downloaded: 4809367079 bytes, zstd -t ok
+2026-09-15T12:16:55-04:00 cluster7 downloaded: 6738891531 bytes, zstd -t ok
+2026-09-15T12:17:26-04:00 cluster49 downloaded: 10389537618 bytes, zstd -t ok
+2026-09-15T12:17:41-04:00 cluster35 downloaded: 8180589371 bytes, zstd -t ok
+2026-09-15T12:18:24-04:00 cluster8 downloaded: 10684105920 bytes, zstd -t ok
+2026-09-15T12:18:24-04:00 converting cluster3
+2026-09-15T12:18:24-04:00 converting cluster7
+2026-09-15T12:18:24-04:00 converting cluster35
+2026-09-15T12:18:24-04:00 converting cluster45
+2026-09-15T12:18:24-04:00 converting cluster49
+2026-09-15T12:18:24-04:00 converting cluster8
+=== 2026-09-15T12:19:58-04:00 start: clusters 23
+/dev/nvme0n1p2  1.8T  970G  700G  59% /
+--- cluster3: OK after 331s
+records: 814633646 (remainder 0 bytes)
+gets: 814633646
+sets: 0
+value_size: min=17 max=5423 mean=126.2
+ttl: zero(None)=17738804 max=604801
+--- cluster7: OK after 475s
+records: 851370561 (remainder 0 bytes)
+gets: 851370561
+sets: 0
+value_size: min=1 max=35398 mean=2407.3
+ttl: zero(None)=265 max=43198
+--- cluster35: OK after 606s
+records: 1159604930 (remainder 0 bytes)
+gets: 1159604930
+sets: 0
+value_size: min=36 max=6999 mean=1960.9
+ttl: zero(None)=41 max=60
+--- cluster45: OK after 207s
+records: 148615461 (remainder 0 bytes)
+gets: 148615461
+sets: 0
+value_size: min=69 max=4154 mean=117.5
+ttl: zero(None)=47902631 max=1296001
+--- cluster49: OK after 426s
+records: 415283000 (remainder 0 bytes)
+gets: 415283000
+sets: 0
+value_size: min=20 max=62502 mean=36209.7
+ttl: zero(None)=628491 max=86401
+--- cluster8: OK after 615s
+records: 655690742 (remainder 0 bytes)
+gets: 655690742
+sets: 0
+value_size: min=88 max=2096128 mean=37879.1
+ttl: zero(None)=0 max=1381
+/dev/nvme0n1p2  1.8T  1.1T  583G  66% /
+=== 2026-09-15T12:29:38-04:00 ALL_DONE
+2026-09-15T12:40:54-04:00 cluster23 downloaded: 36088199166 bytes, zstd -t ok
+2026-09-15T12:40:54-04:00 converting cluster23
+--- cluster23: OK after 4206s
+records: 1995856345 (remainder 0 bytes)
+gets: 1995856345
+sets: 0
+value_size: min=6 max=144355 mean=177.1
+ttl: zero(None)=84104663 max=2701
+/dev/nvme0n1p2  1.8T  1.2T  524G  69% /
+=== 2026-09-15T13:51:53-04:00 ALL_DONE

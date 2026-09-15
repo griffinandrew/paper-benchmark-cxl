@@ -1,0 +1,18 @@
+file: cluster35.bin
+bytes: 28990123250
+records: 1159604930 (remainder 0 bytes)
+rec[0]: ts=0 cmd=0 key=10807396281791176459 vsize=2592 ttl=0
+rec[1]: ts=0 cmd=0 key=10807396281791176459 vsize=2592 ttl=0
+rec[2]: ts=0 cmd=0 key=12195387210586308676 vsize=5093 ttl=0
+rec[3]: ts=0 cmd=0 key=12195387210586308676 vsize=5093 ttl=0
+rec[4]: ts=0 cmd=0 key=12195387210586308676 vsize=5093 ttl=0
+gets: 1159604930
+sets: 0
+bad_cmd_bytes: 0
+ts_order_violations: 0
+first_ts: 0
+last_ts: 624521000
+span: 624521000 (7.23 days if ms)
+value_size: min=36 max=6999 mean=1960.9
+ttl: zero(None)=41 max=60
+max_key: 18446743233275411760

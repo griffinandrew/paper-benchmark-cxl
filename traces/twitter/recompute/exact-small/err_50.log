@@ -1,0 +1,5 @@
+[    10.4s] 50 loaded 71123080
+[    27.0s] 50 sorted
+[    31.0s] 50 per-key done
+[    35.0s] 50 composite sorted
+[    63.8s] 50 fills 33075242 rounds 466

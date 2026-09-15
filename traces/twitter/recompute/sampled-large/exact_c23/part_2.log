@@ -1,0 +1,1 @@
+{"cluster": 23, "records": 1995856345, "sum_size": 353561484629, "mean_per_request": 177.14776191920765, "cmd_nonzero": 0, "ts_inversions": 0, "ts_min": 0, "ts_max": 622676000, "span_days": 7.206898148148148, "ttl_max": 2701, "size_min": 6, "size_max": 144355, "ttl_pos_records": 1911751682, "zero_key_records": 0, "selected_records": 119447233, "stream_seconds": 78.84874367713928}

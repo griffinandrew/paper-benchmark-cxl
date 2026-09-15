@@ -1,0 +1,11 @@
+input=raw/cluster45.sort.zst output=cluster45.bin.partial key_mode=Hash zero_policy=PostMax ts_scale=1000 keep_ops=["get", "gets"] limit=0
+[pass1] 50000000 lines, 2.9 M lines/s, 17s elapsed
+[pass1] 100000000 lines, 2.6 M lines/s, 38s elapsed
+[pass1] 150000000 lines, 2.4 M lines/s, 62s elapsed
+[pass1] 200000000 lines, 2.3 M lines/s, 87s elapsed
+[pass1] done: 227773739 lines, 65513633 unique keys, 101s
+[pass2] 50000000 lines, 2.2 M lines/s, 23s elapsed
+[pass2] 100000000 lines, 2.2 M lines/s, 46s elapsed
+[pass2] 150000000 lines, 2.2 M lines/s, 69s elapsed
+[pass2] 200000000 lines, 2.1 M lines/s, 94s elapsed
+OK after 207s

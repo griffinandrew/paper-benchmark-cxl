@@ -1,0 +1,44 @@
+*** SERVER-SIDE CACHE LATENCY (socket excluded) ***
+
+op      count            mean       p50       p90       p99      p999
+get(hit)    7823406       11961.6ns    8192ns   20480ns   32768ns   81920ns
+get(miss)    2176594         438.2ns     320ns     512ns    1536ns    3072ns
+set       2176594        8357.5ns    6144ns   12288ns   49152ns   65536ns
+
+percentiles are bucket LOWER BOUNDS (~25% wide); the mean is exact.
+get(hit) is the figure comparable with the in-process benchmark, which times
+only hits. A miss neither copies nor allocates, so averaging the two together
+would understate the cost of a get by the miss ratio.
+A set on a FILLING cache pays a first-touch page fault per value page (3.6x at
+4 KiB); warm to steady state before comparing set against get.
+
+*** CACHE ***
+
+objects        197949
+used size      16106123440 B
+max size       16106127360 B
+miss ratio     0.2177
+gets/sets/dels 10000000/2176594/0
+rss            16956030976 B (hwm 17100849152 B)
+
+*** TIERS ***
+
+fast tier size 5368709120 B
+fast           61401 objects, 5239526720 B
+               + 22170288 B reserved for per-object metadata
+slow           136548 objects, 10844426432 B
+promotions     1865041
+demotions      3980234
+evictions      1978645
+
+*** MEASURED vs MODELLED (nothing acts on this) ***
+
+pool               modelled B         measured B        drift B    ratio
+dram               5261697008         5267789368       +6092360    1.001
+slow              10844426432        10844426432             +0    1.000
+
+per tracked object (197949): modelled metadata 112.0 B, measured DRAM less object bytes 142.8 B
+
+measured counts EVERY node-0 allocation in this process, including this
+server's own connection buffers -- it is an upper bound on the cache's DRAM,
+not an attribution of it.

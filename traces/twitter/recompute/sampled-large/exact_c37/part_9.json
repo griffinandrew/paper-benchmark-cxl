@@ -1,0 +1,49 @@
+{
+ "stream": {
+  "cluster": 37,
+  "records": 1915084646,
+  "sum_size": 18730449919114,
+  "mean_per_request": 9780.48148327852,
+  "cmd_nonzero": 0,
+  "ts_inversions": 0,
+  "ts_min": 0,
+  "ts_max": 625144000,
+  "span_days": 7.235462962962963,
+  "ttl_max": 7200,
+  "size_min": 84,
+  "size_max": 1039043,
+  "ttl_pos_records": 1915083687,
+  "zero_key_records": 0,
+  "selected_records": 116988611,
+  "stream_seconds": 71.59023094177246
+ },
+ "mask": 15,
+ "subsets": {
+  "0x9": {
+   "sel_records": 116988611,
+   "distinct": 36485559,
+   "sum_obj_size": 742879509336,
+   "size_viol_records": 0,
+   "ttl_viol_records": 0,
+   "max_ne_first": 0,
+   "sum_req_size_sel": 1111132677558,
+   "fills": 62605985,
+   "ttl_iters": 25902,
+   "ttl_pos_objects": 36485551,
+   "peak_live_bytes": 87455240,
+   "peak_at_s": 485426,
+   "peak_live_objects": 34675,
+   "never_expiring_bytes": 7276,
+   "p25": 1276,
+   "p25_c": 1276,
+   "p50": 12688,
+   "p50_c": 12688,
+   "p75": 25619,
+   "p75_c": 25619,
+   "p99": 79072,
+   "p99_c": 79072,
+   "analyse_seconds": 51.716416358947754
+  }
+ },
+ "total_seconds": 128.13522100448608
+}

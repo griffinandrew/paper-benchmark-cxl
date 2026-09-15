@@ -1,0 +1,5 @@
+[    34.5s] 49 loaded 415283000
+[   204.8s] 49 sorted
+[   222.7s] 49 per-key done
+[   241.5s] 49 composite sorted
+[   244.5s] 49 fills 5911154 rounds 8

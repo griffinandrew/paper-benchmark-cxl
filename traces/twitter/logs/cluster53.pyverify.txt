@@ -1,0 +1,26 @@
+[pass1] 25000000 lines, 1607206 keys
+[pass1] 50000000 lines, 2429258 keys
+[pass1] 75000000 lines, 3078744 keys
+[pass1] 100000000 lines, 3656107 keys
+[pass1] 125000000 lines, 4309380 keys
+[pass1] 150000000 lines, 5053177 keys
+[pass1] 175000000 lines, 5608690 keys
+[pass1] 200000000 lines, 6127495 keys
+[pass1] 225000000 lines, 6663461 keys
+[pass1] done: 246508262 lines, 0 bad, 7263330 keys, raw ts 0..185078 (2.14 days)
+[pass2] 25000000 records checked
+[pass2] 50000000 records checked
+[pass2] 75000000 records checked
+[pass2] 100000000 records checked
+[pass2] 125000000 records checked
+[pass2] 150000000 records checked
+[pass2] 175000000 records checked
+records_checked:     178433133
+zero_size_gets_kept: 11190992
+gets_dropped:        38977853 (key never has a nonzero size)
+non_get_ops_skipped: 29097276
+distinct_keys_out:   2825288
+u64_collisions:      0
+leftover_records:    0
+mismatches:          {'ts': 0, 'cmd': 0, 'size': 0, 'ttl': 0, 'key_inconsistent': 0}
+RESULT cluster53 PASS

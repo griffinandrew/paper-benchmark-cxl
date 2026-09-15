@@ -1,0 +1,23 @@
+== twitter2paper summary ==
+input:               raw/cluster45.sort.zst
+output:              cluster45.bin.partial
+key_mode:            Hash
+zero_policy:         PostMax
+ts_scale:            1000
+input_lines:         227773739
+bad_lines:           0 (pass1) / 0 (pass2)
+ops:                 get=194256353 add=33517386
+unique_keys:         65513633
+keys_with_size>0:    45414786
+keys_with_ttl>0:     33026255
+max_value_size_seen: 4154
+max_ttl_seen:        1296001
+skipped_non_get_ops: 33517386
+dropped_zero_gets:   45640892
+ts_order_violations: 0 (clamped to previous timestamp)
+records_written:     148615461
+records_ttl_none:    47902631
+output_bytes:        3715386525
+trace_span:          628520000 scaled units (7.27 days if ms)
+pass1_secs:          101
+pass2_secs:          107

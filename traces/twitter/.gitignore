@@ -1,0 +1,9 @@
+raw/
+*.bin
+*.partial
+target/
+__pycache__/
+wss/binwss
+wss/wss_curve
+wss/wss_ttl
+review_ttl/ttlsim

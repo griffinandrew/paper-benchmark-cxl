@@ -1,0 +1,10 @@
+label=cluster8 records=655690742 maxs=628689 badcmd=0 subsec_ts=0 nonmono=0 beyond=0
+distinct=265926 size_mismatch_recs=0 ttl_mismatch_recs=0 ttl0_records=0 never_keys=0 never_bytes=0
+WSS_bytes=3592062854 WSS_GiB=3.3454 mean_object=13507.75 sum_req=24836990993623 mean_per_request=37879.12
+pct floor(q*(n-1)): p25=3386 p50=8010 p75=16989 p99=86889
+pct binwss ceil(q*n)-1: p25=3386 p50=8010 p75=16989 p99=86905
+set_ratio_infinite=0.000406 fills_ttl=52508531 set_ratio_ttl=0.080081 fills_ttl_inclusive_boundary=52478530 ratio=0.080035 max_fills_one_key=449
+paper_convention_infinite=0.9996:0.0004 paper_convention_ttl=0.9199:0.0801
+peak_live_bytes=3053845751 peak_live_GiB=2.8441 peak_at_s=1379 objects_at_peak=142853 peak_live_objects=142853 live_end_GiB=2.4805 live_end_objs=109214 time_avg_live_GiB=2.5086
+keys_with_read_span_ge_ttl=248227 (fills==distinct iff 0)
+ttl values (per key, runs >=0.1% of keys): 1379:437 1380:265376 min=1375 max=1381

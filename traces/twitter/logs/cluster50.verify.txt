@@ -1,0 +1,18 @@
+file: cluster50.bin
+bytes: 1778077000
+records: 71123080 (remainder 0 bytes)
+rec[0]: ts=0 cmd=0 key=18304172657789916210 vsize=112451 ttl=900
+rec[1]: ts=0 cmd=0 key=13924303483986229945 vsize=111846 ttl=900
+rec[2]: ts=0 cmd=0 key=12542966085310555100 vsize=17811 ttl=1200
+rec[3]: ts=0 cmd=0 key=7995581267371830150 vsize=72987 ttl=1200
+rec[4]: ts=0 cmd=0 key=1493874512450762619 vsize=111474 ttl=900
+gets: 71123080
+sets: 0
+bad_cmd_bytes: 0
+ts_order_violations: 0
+first_ts: 0
+last_ts: 593071000
+span: 593071000 (6.86 days if ms)
+value_size: min=352 max=483663 mean=82993.3
+ttl: zero(None)=152 max=1201
+max_key: 18446731238000700702

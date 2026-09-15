@@ -1,0 +1,23 @@
+== twitter2paper summary ==
+input:               raw/cluster19.sort.zst
+output:              cluster19.bin.partial
+key_mode:            Sequential
+zero_policy:         Raw
+ts_scale:            1000
+input_lines:         2006896318
+bad_lines:           0 (pass1) / 0 (pass2)
+ops:                 get=1503297007 set=503599311
+unique_keys:         328491889
+keys_with_size>0:    295517856
+keys_with_ttl>0:     294772441
+max_value_size_seen: 154
+max_ttl_seen:        28800
+skipped_non_get_ops: 503599311
+dropped_zero_gets:   615066149
+ts_order_violations: 0 (clamped to previous timestamp)
+records_written:     888230858
+records_ttl_none:    1412820
+output_bytes:        22205771450
+trace_span:          627926000 scaled units (7.27 days if ms)
+pass1_secs:          720
+pass2_secs:          689

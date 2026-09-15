@@ -1,0 +1,79 @@
+=== 2026-09-15T12:25:29-04:00 matrix start
+=== 2026-09-15T12:25:29-04:00 tree port at d1c28bf Charge an object what it costs: re-measure the merge; 25 _cache features
+port arm1 rc=101 binaries=29 passed=293 failed=1 ignored=25 [lru_compact_hybrid_cache,fifo_compact_hybrid_cache,clock_compact_hybrid_cache]
+    error: 1 target failed:
+    error: test failed, to rerun pass `--lib`
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+port arm2 rc=101 binaries=29 passed=293 failed=1 ignored=25 [fused_value,lru_compact_hybrid_cache,fifo_compact_hybrid_cache,clock_compact_hybrid_cache]
+    error: 1 target failed:
+    error: test failed, to rerun pass `--lib`
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+port arm3 rc=101 binaries=29 passed=322 failed=1 ignored=26 [merged_object_store,fused_value,lru_compact_hybrid_cache,fifo_compact_hybrid_cache,clock_compact_hybrid_cache]
+    error: 1 target failed:
+    error: test failed, to rerun pass `--lib`
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+port arm4 rc=101 binaries=29 passed=322 failed=1 ignored=26 [merged_object_store,lru_compact_hybrid_cache,fifo_compact_hybrid_cache,clock_compact_hybrid_cache]
+    error: 1 target failed:
+    error: test failed, to rerun pass `--lib`
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+port arm5 rc=101 binaries=29 passed=227 failed=1 ignored=16 [all_dram]
+    error: 1 target failed:
+    error: test failed, to rerun pass `--lib`
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+port arm6 rc=101 binaries=29 passed=227 failed=1 ignored=16 [all_dram,fused_value]
+    error: 1 target failed:
+    error: test failed, to rerun pass `--lib`
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+port lib-full rc=101 test result: FAILED. 250 passed; 1 failed; 23 ignored; 0 measured; 0 filtered out; finished in 0.19s
+    error: 1 target failed:
+    error: test failed, to rerun pass `--lib`
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+port paper-server build rc=0     Finished `release` profile [optimized] target(s) in 2.98s
+port lib-full,merged_object_store rc=101 test result: FAILED. 279 passed; 1 failed; 24 ignored; 0 measured; 0 filtered out; finished in 1.01s
+    error: 1 target failed:
+    error: test failed, to rerun pass `--lib`
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+port paper-server,merged_object_store build rc=0     Finished `release` profile [optimized] target(s) in 2.95s
+=== 2026-09-15T12:29:20-04:00 tree base at 70e7696 Bind the slow tier to NUMA node 2, the CXL expander ; 24 _cache features
+base arm1 rc=101 binaries=29 passed=287 failed=1 ignored=25 [lru_compact_hybrid_cache,fifo_compact_hybrid_cache]
+    error: 1 target failed:
+    error: test failed, to rerun pass `--lib`
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+base arm2 rc=101 binaries=29 passed=287 failed=1 ignored=25 [fused_value,lru_compact_hybrid_cache,fifo_compact_hybrid_cache]
+    error: 1 target failed:
+    error: test failed, to rerun pass `--lib`
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+base arm3 rc=101 binaries=29 passed=306 failed=2 ignored=26 [merged_object_store,fused_value,lru_compact_hybrid_cache,fifo_compact_hybrid_cache]
+    error: 2 targets failed:
+    error: test failed, to rerun pass `--lib`
+    error: test failed, to rerun pass `--test fifo_compact_hybrid_cache_integration`
+    test hybrid_cache_tests::overwriting_an_existing_key_does_not_reposition_it_in_the_queue ... FAILED
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+base arm4 rc=101 binaries=29 passed=304 failed=4 ignored=26 [merged_object_store,lru_compact_hybrid_cache,fifo_compact_hybrid_cache]
+    error: 3 targets failed:
+    error: test failed, to rerun pass `--lib`
+    error: test failed, to rerun pass `--test fifo_compact_hybrid_cache_integration`
+    error: test failed, to rerun pass `--test lru_compact_hybrid_cache_integration`
+    test hybrid_cache_tests::overwriting_an_existing_key_does_not_reposition_it_in_the_queue ... FAILED
+    test hybrid_cache_tests::slow_tier_hit_does_not_promote_and_object_stays_slow ... FAILED
+    test hybrid_cache_tests::ttl_reap_clears_the_fast_tier_gauges ... FAILED
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+base arm5 rc=101 binaries=29 passed=221 failed=1 ignored=16 [all_dram]
+    error: 1 target failed:
+    error: test failed, to rerun pass `--lib`
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+base arm6 rc=101 binaries=29 passed=221 failed=1 ignored=16 [all_dram,fused_value]
+    error: 1 target failed:
+    error: test failed, to rerun pass `--lib`
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+base lib-full rc=101 test result: FAILED. 244 passed; 1 failed; 23 ignored; 0 measured; 0 filtered out; finished in 0.22s
+    error: 1 target failed:
+    error: test failed, to rerun pass `--lib`
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+base paper-server build rc=0     Finished `release` profile [optimized] target(s) in 3.53s
+base lib-full,merged_object_store rc=101 test result: FAILED. 264 passed; 1 failed; 24 ignored; 0 measured; 0 filtered out; finished in 1.01s
+    error: 1 target failed:
+    error: test failed, to rerun pass `--lib`
+    test numa_alloc::tests::environment_permits_a_placement_guarantee ... FAILED
+base paper-server,merged_object_store build rc=0     Finished `release` profile [optimized] target(s) in 3.41s
+=== 2026-09-15T12:33:35-04:00 MATRIX_DONE

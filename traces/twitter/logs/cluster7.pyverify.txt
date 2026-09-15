@@ -1,0 +1,85 @@
+[pass1] 25000000 lines, 1991154 keys
+[pass1] 50000000 lines, 2597945 keys
+[pass1] 75000000 lines, 2918855 keys
+[pass1] 100000000 lines, 3130076 keys
+[pass1] 125000000 lines, 3301768 keys
+[pass1] 150000000 lines, 3396517 keys
+[pass1] 175000000 lines, 3439949 keys
+[pass1] 200000000 lines, 3489912 keys
+[pass1] 225000000 lines, 3532787 keys
+[pass1] 250000000 lines, 3585579 keys
+[pass1] 275000000 lines, 3621154 keys
+[pass1] 300000000 lines, 3647709 keys
+[pass1] 325000000 lines, 3677835 keys
+[pass1] 350000000 lines, 3707210 keys
+[pass1] 375000000 lines, 3731210 keys
+[pass1] 400000000 lines, 3757144 keys
+[pass1] 425000000 lines, 3868929 keys
+[pass1] 450000000 lines, 3968198 keys
+[pass1] 475000000 lines, 3986855 keys
+[pass1] 500000000 lines, 4003709 keys
+[pass1] 525000000 lines, 4019381 keys
+[pass1] 550000000 lines, 4036445 keys
+[pass1] 575000000 lines, 4049968 keys
+[pass1] 600000000 lines, 4062552 keys
+[pass1] 625000000 lines, 4078228 keys
+[pass1] 650000000 lines, 4091666 keys
+[pass1] 675000000 lines, 4104476 keys
+[pass1] 700000000 lines, 4128886 keys
+[pass1] 725000000 lines, 4140008 keys
+[pass1] 750000000 lines, 4153253 keys
+[pass1] 775000000 lines, 4216309 keys
+[pass1] 800000000 lines, 4300446 keys
+[pass1] 825000000 lines, 4332418 keys
+[pass1] 850000000 lines, 4343543 keys
+[pass1] 875000000 lines, 4352036 keys
+[pass1] 900000000 lines, 4363314 keys
+[pass1] 925000000 lines, 4400266 keys
+[pass1] 950000000 lines, 4412363 keys
+[pass1] 975000000 lines, 4422702 keys
+[pass1] 1000000000 lines, 4450434 keys
+[pass1] 1025000000 lines, 4460728 keys
+[pass1] done: 1044513075 lines, 0 bad, 4467952 keys, raw ts 0..625171 (7.24 days)
+[pass2] 25000000 records checked
+[pass2] 50000000 records checked
+[pass2] 75000000 records checked
+[pass2] 100000000 records checked
+[pass2] 125000000 records checked
+[pass2] 150000000 records checked
+[pass2] 175000000 records checked
+[pass2] 200000000 records checked
+[pass2] 225000000 records checked
+[pass2] 250000000 records checked
+[pass2] 275000000 records checked
+[pass2] 300000000 records checked
+[pass2] 325000000 records checked
+[pass2] 350000000 records checked
+[pass2] 375000000 records checked
+[pass2] 400000000 records checked
+[pass2] 425000000 records checked
+[pass2] 450000000 records checked
+[pass2] 475000000 records checked
+[pass2] 500000000 records checked
+[pass2] 525000000 records checked
+[pass2] 550000000 records checked
+[pass2] 575000000 records checked
+[pass2] 600000000 records checked
+[pass2] 625000000 records checked
+[pass2] 650000000 records checked
+[pass2] 675000000 records checked
+[pass2] 700000000 records checked
+[pass2] 725000000 records checked
+[pass2] 750000000 records checked
+[pass2] 775000000 records checked
+[pass2] 800000000 records checked
+[pass2] 825000000 records checked
+[pass2] 850000000 records checked
+records_checked:     851370561
+zero_size_gets_kept: 193224393
+gets_dropped:        11 (key never has a nonzero size)
+non_get_ops_skipped: 193142503
+distinct_keys_out:   4467941
+u64_collisions:      0
+leftover_records:    0
+mismatches:          {'ts': 0, 'cmd': 0, 'size': 0, 'ttl': 0, 'key_inconsistent': 0}
+RESULT cluster7 PASS

@@ -1,0 +1,117 @@
+=== 2026-09-15T12:13:11-04:00 eval start: 3 7 35 45 49 8
+===== cluster3
+input_lines:         820307312
+ops:                 get=814533880 add=5581724 gets=99846 cas=91862
+unique_keys:         6265139
+keys_with_size>0:    6265087
+keys_with_ttl>0:     5477451
+max_value_size_seen: 5423
+max_ttl_seen:        604801
+dropped_zero_gets:   80
+records_written:     814633646
+records_ttl_none:    17738804
+output_bytes:        20365841150
+trace_span:          630361000 scaled units (7.30 days if ms)
+cluster3  records=814633646  distinct=6239718  mean/access=126 B  WSS_BYTES=681005684  WSS_GB=0.63
+  per-ACCESS  n=814633646      p1=55 p25=65 p50=86 p75=116 p90=192 p95=285 p99=824 p99.9=3680
+  per-OBJECT  n=6239718        p1=17 p25=57 p50=65 p75=103 p90=170 p95=249 p99=748 p99.9=3460
+EXIT=0
+cluster3,814633646,6239718,6296448,0.007729,0.606,5966182,0.620,6092239,604798,0.083,37
+EXIT=0 EXIT=0 
+===== cluster7
+input_lines:         1044513075
+ops:                 get=851370572 set=193142503
+unique_keys:         4467952
+keys_with_size>0:    4467941
+keys_with_ttl>0:     4467828
+max_value_size_seen: 35398
+max_ttl_seen:        43198
+dropped_zero_gets:   11
+records_written:     851370561
+records_ttl_none:    265
+output_bytes:        21284264025
+trace_span:          625171000 scaled units (7.24 days if ms)
+cluster7  records=851370561  distinct=4467941  mean/access=2407 B  WSS_BYTES=9227383199  WSS_GB=8.59
+  per-ACCESS  n=851370561      p1=1 p25=1972 p50=2208 p75=2462 p90=3656 p95=4208 p99=5145 p99.9=6118
+  per-OBJECT  n=4467941        p1=1 p25=1937 p50=2094 p75=2194 p90=2335 p95=2431 p99=2653 p99.9=3638
+EXIT=0
+cluster7,851370561,4467941,96900859,0.113817,1.919,1007416,2.765,1449429,595742,0.000,59
+EXIT=0 EXIT=0 
+===== cluster35
+input_lines:         1828228908
+ops:                 get=1753779644 set=74449264
+unique_keys:         127904403
+keys_with_size>0:    74449269
+keys_with_ttl>0:     74449264
+max_value_size_seen: 6999
+max_ttl_seen:        60
+dropped_zero_gets:   594174714
+records_written:     1159604930
+records_ttl_none:    41
+output_bytes:        28990123250
+trace_span:          624521000 scaled units (7.23 days if ms)
+cluster35  records=1159604930  distinct=40835282  mean/access=1961 B  WSS_BYTES=77288608095  WSS_GB=71.98
+  per-ACCESS  n=1159604930     p1=43 p25=364 p50=1067 p75=3840 p90=5090 p95=5210 p99=5391 p99.9=5602
+  per-OBJECT  n=40835282       p1=42 p25=318 p50=985 p75=3584 p90=5078 p95=5203 p99=5388 p99.9=5603
+EXIT=0
+cluster35,1159604930,40835282,40835282,0.035215,0.006,3263,0.021,9677,548380,0.000,46
+EXIT=0 EXIT=0 
+===== cluster45
+input_lines:         227773739
+ops:                 get=194256353 add=33517386
+unique_keys:         65513633
+keys_with_size>0:    45414786
+keys_with_ttl>0:     33026255
+max_value_size_seen: 4154
+max_ttl_seen:        1296001
+dropped_zero_gets:   45640892
+records_written:     148615461
+records_ttl_none:    47902631
+output_bytes:        3715386525
+trace_span:          628520000 scaled units (7.27 days if ms)
+cluster45  records=148615461  distinct=43279039  mean/access=117 B  WSS_BYTES=5239096112  WSS_GB=4.88
+  per-ACCESS  n=148615461      p1=77 p25=105 p50=121 p75=125 p90=128 p95=146 p99=215 p99.9=446
+  per-OBJECT  n=43279039       p1=79 p25=117 p50=122 p75=126 p90=128 p95=146 p99=208 p99.9=494
+EXIT=0
+cluster45,148615461,43279039,43279039,0.291215,4.879,43279039,4.879,43279039,628520,1.399,25
+EXIT=0 EXIT=0 
+===== cluster49
+input_lines:         799295267
+ops:                 get=455287576 set=344007691
+unique_keys:         1594452
+keys_with_size>0:    1115895
+keys_with_ttl>0:     1108270
+max_value_size_seen: 62502
+max_ttl_seen:        86401
+dropped_zero_gets:   40004576
+records_written:     415283000
+records_ttl_none:    628491
+output_bytes:        10382075000
+trace_span:          627256000 scaled units (7.26 days if ms)
+cluster49  records=415283000  distinct=1115894  mean/access=36210 B  WSS_BYTES=12082104814  WSS_GB=11.25
+  per-ACCESS  n=415283000      p1=175 p25=17466 p50=40420 p75=55195 p90=58661 p95=59414 p99=60456 p99.9=61116
+  per-OBJECT  n=1115894        p1=27 p25=763 p50=3475 p75=13845 p90=35390 p95=52631 p99=59148 p99.9=60642
+EXIT=0
+cluster49,415283000,1115894,5911154,0.014234,9.811,794516,10.642,865333,86399,0.006,38
+EXIT=0 EXIT=0 
+===== cluster8
+input_lines:         1302137879
+ops:                 get=655693888 set=646443991
+unique_keys:         267311
+keys_with_size>0:    265926
+keys_with_ttl>0:     265926
+max_value_size_seen: 2096128
+max_ttl_seen:        1381
+dropped_zero_gets:   3146
+records_written:     655690742
+records_ttl_none:    0
+output_bytes:        16392268550
+trace_span:          628689000 scaled units (7.28 days if ms)
+cluster8  records=655690742  distinct=265926  mean/access=37879 B  WSS_BYTES=3592062854  WSS_GB=3.35
+  per-ACCESS  n=655690742      p1=5060 p25=16888 p50=27849 p75=46911 p90=79916 p95=96344 p99=140039 p99.9=331287
+  per-OBJECT  n=265926         p1=352 p25=3386 p50=8010 p75=16989 p90=30723 p95=43358 p99=86905 p99.9=142170
+EXIT=0
+cluster8,655690742,265926,52508531,0.080081,2.481,109214,2.844,142853,1379,0.000,39
+EXIT=0 EXIT=0 
+/dev/nvme0n1p2  1.8T  1.1T  581G  66% /
+=== 2026-09-15T12:30:37-04:00 EVAL_DONE

@@ -1,0 +1,6 @@
+[   36.7s] loaded 655690742 badcmd 0 nonmono 0 subsec 0
+[  167.6s] argsorted
+[  211.9s] distinct 265926 size_mis 0 ttl_mis 0
+[  255.8s] nxt built
+[  258.9s] fills 52508531 iterations(max fills per key) 449
+RESULT cluster8 records=655690742 distinct=265926 WSS_bytes=3592062854 WSS_GiB=3.3454 mean_object=13507.75 mean_per_request=37879.12 pct_floor={0.25: 3386, 0.5: 8010, 0.75: 16989, 0.99: 86889} set_ratio_inf=0.000406 fills_ttl=52508531 set_ratio_ttl=0.080081 peak_live_bytes=3053845751 peak_live_GiB=2.8441 peak_at_s=1379 objs_at_peak=142853 peak_objs=142853 size_mis=0 ttl_mis=0 maxs=628689

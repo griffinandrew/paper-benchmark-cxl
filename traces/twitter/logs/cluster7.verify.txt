@@ -1,0 +1,18 @@
+file: cluster7.bin
+bytes: 21284264025
+records: 851370561 (remainder 0 bytes)
+rec[0]: ts=0 cmd=0 key=7628906335903965083 vsize=2063 ttl=7193
+rec[1]: ts=0 cmd=0 key=7628906335903965083 vsize=2063 ttl=7193
+rec[2]: ts=0 cmd=0 key=7628906335903965083 vsize=2063 ttl=7193
+rec[3]: ts=0 cmd=0 key=9198487472365214576 vsize=4457 ttl=7194
+rec[4]: ts=0 cmd=0 key=15280384970635719418 vsize=5549 ttl=7171
+gets: 851370561
+sets: 0
+bad_cmd_bytes: 0
+ts_order_violations: 0
+first_ts: 0
+last_ts: 625171000
+span: 625171000 (7.24 days if ms)
+value_size: min=1 max=35398 mean=2407.3
+ttl: zero(None)=265 max=43198
+max_key: 18446744054610220819

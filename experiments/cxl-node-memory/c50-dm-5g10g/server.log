@@ -1,0 +1,794 @@
+paper-server listening on 127.0.0.1:3701
+  policy         lru-compact-hybrid
+  max size       16106127360 B
+  fast tier      5368709120 B
+  auth           disabled
+DIVERGE map=0 stack=0 delta=0 fallback=0 fast_obj=0 slow_obj=0 fast_b=0 slow_b=0
+DIVERGE map=35051 stack=35051 delta=0 fallback=0 fast_obj=35051 slow_obj=0 fast_b=3028013184 slow_b=0
+MIGSTATS queue_depth_max=0 burst_max=0 pending_demote_max=0 pending_promote_max=0
+MIGSTATS pending_net_max=0
+MIGSTATS applied=0 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=0 evict_calls=8193 demo_tot=0 promo_tot=0 evict_tot=0
+MIGSTATS demo=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=8193,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=54098 stack=54098 delta=0 fallback=0 fast_obj=54098 slow_obj=0 fast_b=4616759040 slow_b=0
+DIVERGE map=73093 stack=73093 delta=0 fallback=0 fast_obj=61902 slow_obj=11191 fast_b=5253275392 slow_b=918786304
+DIVERGE map=91050 stack=91050 delta=0 fallback=0 fast_obj=61843 slow_obj=29207 fast_b=5251268288 slow_b=2380871232
+MIGSTATS queue_depth_max=51 burst_max=6 pending_demote_max=46 pending_promote_max=6
+MIGSTATS pending_net_max=41
+MIGSTATS applied=44962 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=32769 evict_calls=18005 demo_tot=40432 promo_tot=4531 evict_tot=0
+MIGSTATS demo=672,24797,7215,85,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=28238,4531,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=18005,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=107572 stack=107572 delta=0 fallback=0 fast_obj=61544 slow_obj=46028 fast_b=5249501696 slow_b=3729486720
+DIVERGE map=123091 stack=123091 delta=0 fallback=0 fast_obj=61169 slow_obj=61922 fast_b=5247738240 slow_b=4999278912
+MIGSTATS queue_depth_max=51 burst_max=6 pending_demote_max=46 pending_promote_max=7
+MIGSTATS pending_net_max=41
+MIGSTATS applied=106662 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=73729 evict_calls=27491 demo_tot=89566 promo_tot=17099 evict_tot=0
+MIGSTATS demo=2596,54998,15938,197,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=56630,17099,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=27491,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=137804 stack=137804 delta=0 fallback=0 fast_obj=61074 slow_obj=76730 fast_b=5246153280 slow_b=6195471680
+DIVERGE map=151528 stack=151528 delta=0 fallback=0 fast_obj=60977 slow_obj=90551 fast_b=5244648640 slow_b=7312161536
+DIVERGE map=164695 stack=164695 delta=0 fallback=0 fast_obj=61007 slow_obj=103688 fast_b=5243232320 slow_b=8381006976
+MIGSTATS queue_depth_max=73 burst_max=6 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=170516 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=114689 evict_calls=37084 demo_tot=137444 promo_tot=33073 evict_tot=0
+MIGSTATS demo=5086,85144,24173,286,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=81616,33073,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=37084,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=177430 stack=177430 delta=0 fallback=0 fast_obj=60848 slow_obj=116582 fast_b=5241825728 slow_b=9416976640
+DIVERGE map=189612 stack=189612 delta=0 fallback=0 fast_obj=60743 slow_obj=128869 fast_b=5240505664 slow_b=10409175488
+MIGSTATS queue_depth_max=73 burst_max=6 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=235772 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=155649 evict_calls=46923 demo_tot=185061 promo_tot=50720 evict_tot=63
+MIGSTATS demo=7806,115032,32451,360,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=104929,50720,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=46897,9,11,6,0,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=194695 stack=194695 delta=0 fallback=0 fast_obj=60626 slow_obj=134069 fast_b=5239961280 slow_b=10844272512
+DIVERGE map=194148 stack=194148 delta=0 fallback=0 fast_obj=60581 slow_obj=133567 fast_b=5239977984 slow_b=10844349504
+MIGSTATS queue_depth_max=73 burst_max=7 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=301309 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=196609 evict_calls=57058 demo_tot=232454 promo_tot=68856 evict_tot=30415
+MIGSTATS demo=10479,145227,40447,456,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=127753,68856,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=47620,1608,4213,3434,183,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=193565 stack=193564 delta=1 fallback=0 fast_obj=60410 slow_obj=133154 fast_b=5240021888 slow_b=10844384320
+DIVERGE map=193082 stack=193082 delta=0 fallback=0 fast_obj=60514 slow_obj=132568 fast_b=5240102976 slow_b=10844350464
+DIVERGE map=192702 stack=192702 delta=0 fallback=0 fast_obj=60496 slow_obj=132206 fast_b=5240177280 slow_b=10844273024
+MIGSTATS queue_depth_max=73 burst_max=7 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=359346 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=233473 evict_calls=66387 demo_tot=274849 promo_tot=84499 evict_tot=58252
+MIGSTATS demo=12785,172778,47398,512,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=148974,84499,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=48296,3058,8050,6638,345,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=192340 stack=192340 delta=0 fallback=0 fast_obj=60425 slow_obj=131915 fast_b=5240157568 slow_b=10844362432
+DIVERGE map=191973 stack=191973 delta=0 fallback=0 fast_obj=60266 slow_obj=131707 fast_b=5240218688 slow_b=10844293952
+MIGSTATS queue_depth_max=73 burst_max=7 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=417128 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=270337 evict_calls=76020 demo_tot=317466 promo_tot=99664 evict_tot=86263
+MIGSTATS demo=15033,200309,54421,574,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=170673,99664,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=49033,4560,12193,9737,497,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=191689 stack=191689 delta=0 fallback=0 fast_obj=60267 slow_obj=131422 fast_b=5240248448 slow_b=10844386432
+DIVERGE map=191584 stack=191584 delta=0 fallback=0 fast_obj=60547 slow_obj=131037 fast_b=5240261696 slow_b=10844392832
+MIGSTATS queue_depth_max=73 burst_max=7 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=472942 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=306310 evict_calls=86017 demo_tot=358731 promo_tot=114216 evict_tot=113836
+MIGSTATS demo=17204,227396,61085,625,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=192094,114216,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=49871,6323,16495,12729,599,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=191451 stack=191451 delta=0 fallback=0 fast_obj=60772 slow_obj=130679 fast_b=5240244800 slow_b=10844421696
+DIVERGE map=191423 stack=191423 delta=0 fallback=0 fast_obj=60771 slow_obj=130652 fast_b=5240259008 slow_b=10844381440
+DIVERGE map=191366 stack=191366 delta=0 fallback=0 fast_obj=60788 slow_obj=130578 fast_b=5240240640 slow_b=10844451648
+MIGSTATS queue_depth_max=73 burst_max=7 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=525057 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=339969 evict_calls=95576 demo_tot=397730 promo_tot=127329 evict_tot=139849
+MIGSTATS demo=19048,252784,67458,679,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=212640,127329,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=50690,8046,20628,15503,709,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=191378 stack=191378 delta=0 fallback=0 fast_obj=60890 slow_obj=130488 fast_b=5240288832 slow_b=10844356096
+DIVERGE map=191586 stack=191586 delta=0 fallback=0 fast_obj=61133 slow_obj=130453 fast_b=5240275264 slow_b=10844297728
+MIGSTATS queue_depth_max=73 burst_max=7 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=581132 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=376833 evict_calls=105672 demo_tot=440437 promo_tot=140697 evict_tot=169255
+MIGSTATS demo=20936,280795,74372,730,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=236136,140697,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=51323,9694,25032,18790,833,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=191990 stack=191990 delta=0 fallback=0 fast_obj=61489 slow_obj=130501 fast_b=5240156352 slow_b=10844378880
+DIVERGE map=192342 stack=192342 delta=0 fallback=0 fast_obj=61792 slow_obj=130550 fast_b=5240166080 slow_b=10844377984
+DIVERGE map=192860 stack=192860 delta=0 fallback=0 fast_obj=62042 slow_obj=130818 fast_b=5240165248 slow_b=10844300736
+MIGSTATS queue_depth_max=73 burst_max=7 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=637070 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=413697 evict_calls=115301 demo_tot=483528 promo_tot=153547 evict_tot=199095
+MIGSTATS demo=22703,308768,81422,804,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=260150,153547,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=51836,11031,29138,22311,985,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=193494 stack=193494 delta=0 fallback=0 fast_obj=62230 slow_obj=131264 fast_b=5240045056 slow_b=10844410880
+DIVERGE map=194398 stack=194398 delta=0 fallback=0 fast_obj=62427 slow_obj=131971 fast_b=5239869824 slow_b=10844404544
+MIGSTATS queue_depth_max=73 burst_max=7 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=699929 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=454657 evict_calls=125455 demo_tot=531926 promo_tot=168006 evict_tot=231586
+MIGSTATS demo=24735,339320,89706,896,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=286651,168006,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=52335,12334,33403,26228,1155,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=195049 stack=195049 delta=0 fallback=0 fast_obj=62513 slow_obj=132536 fast_b=5239910144 slow_b=10844351104
+DIVERGE map=195844 stack=195844 delta=0 fallback=0 fast_obj=62779 slow_obj=133065 fast_b=5239800064 slow_b=10844392000
+MIGSTATS queue_depth_max=73 burst_max=7 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=763464 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=495326 evict_calls=135169 demo_tot=580134 promo_tot=183331 evict_tot=263060
+MIGSTATS demo=26996,369124,98209,997,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=311995,183331,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=52821,13557,37464,30005,1322,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=196601 stack=196601 delta=0 fallback=0 fast_obj=62858 slow_obj=133743 fast_b=5239721024 slow_b=10844375936
+DIVERGE map=197509 stack=197509 delta=0 fallback=0 fast_obj=63025 slow_obj=134484 fast_b=5239610368 slow_b=10844344448
+DIVERGE map=198559 stack=198559 delta=0 fallback=0 fast_obj=63276 slow_obj=135283 fast_b=5239530432 slow_b=10844290176
+MIGSTATS queue_depth_max=73 burst_max=7 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=828761 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=536577 evict_calls=144954 demo_tot=628920 promo_tot=199844 evict_tot=293592
+MIGSTATS demo=29580,399009,106858,1130,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=336733,199844,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=53311,14910,41675,33601,1457,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199379 stack=199379 delta=0 fallback=0 fast_obj=63490 slow_obj=135889 fast_b=5239402368 slow_b=10844362112
+DIVERGE map=199969 stack=199968 delta=1 fallback=0 fast_obj=63250 slow_obj=136718 fast_b=5239329280 slow_b=10844312576
+MIGSTATS queue_depth_max=73 burst_max=7 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=894969 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=577537 evict_calls=154567 demo_tot=677468 promo_tot=217503 evict_tot=322753
+MIGSTATS demo=32291,428395,115560,1291,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=360034,217503,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=53895,16297,45812,36948,1615,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=200561 stack=200561 delta=0 fallback=0 fast_obj=63109 slow_obj=137452 fast_b=5239263296 slow_b=10844387200
+DIVERGE map=201011 stack=201011 delta=0 fallback=0 fast_obj=63139 slow_obj=137872 fast_b=5239206016 slow_b=10844318848
+DIVERGE map=201388 stack=201388 delta=0 fallback=0 fast_obj=63063 slow_obj=138325 fast_b=5239165568 slow_b=10844337280
+MIGSTATS queue_depth_max=73 burst_max=7 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=961832 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=618497 evict_calls=164087 demo_tot=725755 promo_tot=236078 evict_tot=351352
+MIGSTATS demo=35314,457360,124398,1425,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=382419,236078,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=54499,17751,49859,40198,1780,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=201621 stack=201621 delta=0 fallback=0 fast_obj=62978 slow_obj=138643 fast_b=5239141440 slow_b=10844352512
+DIVERGE map=201844 stack=201844 delta=0 fallback=0 fast_obj=62827 slow_obj=139017 fast_b=5239119936 slow_b=10844377728
+MIGSTATS queue_depth_max=73 burst_max=7 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=1029120 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=659457 evict_calls=173632 demo_tot=773771 promo_tot=255355 evict_tot=379247
+MIGSTATS demo=38327,486590,132986,1554,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=404102,255355,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=55171,19296,53932,43321,1912,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=202034 stack=202034 delta=0 fallback=0 fast_obj=62665 slow_obj=139369 fast_b=5239099776 slow_b=10844385600
+DIVERGE map=202008 stack=202008 delta=0 fallback=0 fast_obj=62720 slow_obj=139288 fast_b=5239161088 slow_b=10844274944
+MIGSTATS queue_depth_max=73 burst_max=9 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=1103465 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=704513 evict_calls=183828 demo_tot=826203 promo_tot=277263 evict_tot=409558
+MIGSTATS demo=41837,518701,142277,1697,1,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=427250,277263,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=55914,20888,58237,46697,2092,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=202142 stack=202142 delta=0 fallback=0 fast_obj=62748 slow_obj=139394 fast_b=5239105472 slow_b=10844353024
+DIVERGE map=202005 stack=202005 delta=0 fallback=0 fast_obj=62894 slow_obj=139111 fast_b=5239118976 slow_b=10844350016
+DIVERGE map=201801 stack=201801 delta=0 fallback=0 fast_obj=62687 slow_obj=139114 fast_b=5239168896 slow_b=10844344704
+MIGSTATS queue_depth_max=73 burst_max=9 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=1178332 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=749569 evict_calls=193983 demo_tot=878680 promo_tot=299654 evict_tot=439837
+MIGSTATS demo=45492,550491,151740,1845,1,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=449915,299654,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=56658,22458,62515,50062,2290,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=201603 stack=201602 delta=1 fallback=0 fast_obj=62384 slow_obj=139218 fast_b=5239200448 slow_b=10844231616
+DIVERGE map=201422 stack=201422 delta=0 fallback=0 fast_obj=62277 slow_obj=139145 fast_b=5239126144 slow_b=10844423168
+MIGSTATS queue_depth_max=73 burst_max=9 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=1253626 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=794625 evict_calls=203994 demo_tot=930911 promo_tot=322716 evict_tot=469137
+MIGSTATS demo=49195,582381,161079,1968,2,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=471909,322716,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=57523,24075,66554,53359,2483,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=201280 stack=201280 delta=0 fallback=0 fast_obj=62276 slow_obj=139004 fast_b=5239221184 slow_b=10844308416
+DIVERGE map=201125 stack=201125 delta=0 fallback=0 fast_obj=62197 slow_obj=138928 fast_b=5239227264 slow_b=10844334016
+DIVERGE map=200951 stack=200951 delta=0 fallback=0 fast_obj=62174 slow_obj=138777 fast_b=5239226624 slow_b=10844344640
+MIGSTATS queue_depth_max=73 burst_max=9 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=1329139 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=839681 evict_calls=214076 demo_tot=982895 promo_tot=346245 evict_tot=497890
+MIGSTATS demo=52925,614375,170284,2095,2,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=493436,346245,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=58365,25793,70771,56500,2647,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=200885 stack=200885 delta=0 fallback=0 fast_obj=62137 slow_obj=138748 fast_b=5239236352 slow_b=10844340672
+DIVERGE map=200766 stack=200766 delta=0 fallback=0 fast_obj=62127 slow_obj=138639 fast_b=5239253888 slow_b=10844285824
+MIGSTATS queue_depth_max=73 burst_max=9 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=1404787 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=884737 evict_calls=224101 demo_tot=1034847 promo_tot=369941 evict_tot=526267
+MIGSTATS demo=56680,646369,179462,2224,2,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=514796,369941,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=59196,27572,74923,59616,2794,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=200656 stack=200656 delta=0 fallback=0 fast_obj=62087 slow_obj=138569 fast_b=5239231360 slow_b=10844407680
+DIVERGE map=200452 stack=200452 delta=0 fallback=0 fast_obj=62024 slow_obj=138428 fast_b=5239325312 slow_b=10844339008
+MIGSTATS queue_depth_max=73 burst_max=9 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=1475644 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=926903 evict_calls=233473 demo_tot=1083401 promo_tot=392250 evict_tot=552915
+MIGSTATS demo=60277,676225,188055,2344,2,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=534653,392250,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=60013,29193,78780,62533,2954,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=200225 stack=200225 delta=0 fallback=0 fast_obj=61989 slow_obj=138236 fast_b=5239332864 slow_b=10844333120
+DIVERGE map=199977 stack=199977 delta=0 fallback=0 fast_obj=61817 slow_obj=138160 fast_b=5239282304 slow_b=10844421760
+DIVERGE map=199878 stack=199878 delta=0 fallback=0 fast_obj=61899 slow_obj=137979 fast_b=5239378368 slow_b=10844349952
+MIGSTATS queue_depth_max=73 burst_max=9 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=1549518 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=970753 evict_calls=243126 demo_tot=1133561 promo_tot=415959 evict_tot=579667
+MIGSTATS demo=64134,707282,196875,2460,2,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=554794,415959,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=60898,30927,82797,65404,3100,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199880 stack=199880 delta=0 fallback=0 fast_obj=62014 slow_obj=137866 fast_b=5239363840 slow_b=10844372608
+DIVERGE map=199785 stack=199785 delta=0 fallback=0 fast_obj=62083 slow_obj=137702 fast_b=5239331712 slow_b=10844365504
+MIGSTATS queue_depth_max=73 burst_max=9 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=1625308 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1015809 evict_calls=252979 demo_tot=1185127 promo_tot=440186 evict_tot=607280
+MIGSTATS demo=68035,739314,205881,2577,2,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=575623,440186,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=61805,32636,86893,68402,3243,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199774 stack=199774 delta=0 fallback=0 fast_obj=62040 slow_obj=137734 fast_b=5239294144 slow_b=10844443712
+DIVERGE map=199687 stack=199687 delta=0 fallback=0 fast_obj=61932 slow_obj=137755 fast_b=5239415936 slow_b=10844288192
+DIVERGE map=199755 stack=199755 delta=0 fallback=0 fast_obj=61914 slow_obj=137841 fast_b=5239378368 slow_b=10844274496
+MIGSTATS queue_depth_max=73 burst_max=9 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=1701689 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1060865 evict_calls=262742 demo_tot=1236893 promo_tot=464799 evict_tot=634238
+MIGSTATS demo=71843,771356,214978,2686,2,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=596066,464799,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=62707,34381,91003,71275,3376,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199758 stack=199758 delta=0 fallback=0 fast_obj=61920 slow_obj=137838 fast_b=5239338944 slow_b=10844394944
+DIVERGE map=199744 stack=199744 delta=0 fallback=0 fast_obj=61938 slow_obj=137806 fast_b=5239386688 slow_b=10844347264
+MIGSTATS queue_depth_max=73 burst_max=9 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=1778306 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1105921 evict_calls=272517 demo_tot=1288492 promo_tot=489819 evict_tot=660833
+MIGSTATS demo=75836,803196,224084,2803,2,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=616102,489819,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=63633,36191,95079,74099,3515,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199778 stack=199778 delta=0 fallback=0 fast_obj=61874 slow_obj=137904 fast_b=5239359232 slow_b=10844364096
+DIVERGE map=199771 stack=199771 delta=0 fallback=0 fast_obj=61811 slow_obj=137960 fast_b=5239349376 slow_b=10844378560
+MIGSTATS queue_depth_max=73 burst_max=9 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=1855115 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1150977 evict_calls=282354 demo_tot=1340116 promo_tot=515001 evict_tot=687197
+MIGSTATS demo=79865,834921,233271,2918,2,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=635976,515001,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=64577,38019,99253,76871,3634,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199784 stack=199784 delta=0 fallback=0 fast_obj=61866 slow_obj=137918 fast_b=5239402048 slow_b=10844260608
+DIVERGE map=199670 stack=199670 delta=0 fallback=0 fast_obj=61676 slow_obj=137994 fast_b=5239392384 slow_b=10844350592
+DIVERGE map=199673 stack=199673 delta=0 fallback=0 fast_obj=61605 slow_obj=138068 fast_b=5239411136 slow_b=10844283712
+MIGSTATS queue_depth_max=73 burst_max=9 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=1931704 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1196033 evict_calls=292069 demo_tot=1391858 promo_tot=539847 evict_tot=714070
+MIGSTATS demo=83775,866753,242481,3022,2,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=656186,539847,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=65415,39752,103428,79716,3758,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199489 stack=199488 delta=1 fallback=0 fast_obj=61648 slow_obj=137840 fast_b=5239433280 slow_b=10844189568
+DIVERGE map=199367 stack=199367 delta=0 fallback=0 fast_obj=61619 slow_obj=137748 fast_b=5239366528 slow_b=10844385216
+MIGSTATS queue_depth_max=73 burst_max=9 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=2008172 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1241089 evict_calls=302098 demo_tot=1443271 promo_tot=564902 evict_tot=740662
+MIGSTATS demo=87737,898758,251466,3126,2,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=676187,564902,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=66444,41619,107655,82507,3873,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199338 stack=199338 delta=0 fallback=0 fast_obj=61613 slow_obj=137725 fast_b=5239424576 slow_b=10844365568
+DIVERGE map=199201 stack=199201 delta=0 fallback=0 fast_obj=61628 slow_obj=137573 fast_b=5239407040 slow_b=10844342784
+DIVERGE map=199125 stack=199125 delta=0 fallback=0 fast_obj=61530 slow_obj=137595 fast_b=5239475328 slow_b=10844288192
+MIGSTATS queue_depth_max=73 burst_max=9 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=2085034 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1286145 evict_calls=312198 demo_tot=1494875 promo_tot=590161 evict_tot=767150
+MIGSTATS demo=91715,930611,260568,3249,2,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=695984,590161,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=67518,43545,111870,85295,3970,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199093 stack=199093 delta=0 fallback=0 fast_obj=61615 slow_obj=137478 fast_b=5239457856 slow_b=10844311488
+DIVERGE map=199045 stack=199045 delta=0 fallback=0 fast_obj=61678 slow_obj=137367 fast_b=5239448384 slow_b=10844364864
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=2161877 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1331201 evict_calls=322092 demo_tot=1546297 promo_tot=615582 evict_tot=793303
+MIGSTATS demo=95688,962648,269511,3351,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=715619,615582,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=68561,45352,116088,88002,4089,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=198956 stack=198956 delta=0 fallback=0 fast_obj=61556 slow_obj=137400 fast_b=5239459136 slow_b=10844276800
+DIVERGE map=198910 stack=198910 delta=0 fallback=0 fast_obj=61574 slow_obj=137336 fast_b=5239441408 slow_b=10844321792
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=2236595 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1375120 evict_calls=331777 demo_tot=1596351 promo_tot=640245 evict_tot=818863
+MIGSTATS demo=99627,993773,278269,3448,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=734875,640245,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=69574,47186,120145,90661,4211,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=198825 stack=198825 delta=0 fallback=0 fast_obj=61582 slow_obj=137243 fast_b=5239469120 slow_b=10844354944
+DIVERGE map=198962 stack=198962 delta=0 fallback=0 fast_obj=61672 slow_obj=137290 fast_b=5239478720 slow_b=10844277056
+DIVERGE map=198981 stack=198981 delta=0 fallback=0 fast_obj=61779 slow_obj=137202 fast_b=5239486016 slow_b=10844325248
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=2308452 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1417217 evict_calls=341157 demo_tot=1644396 promo_tot=664057 evict_tot=843102
+MIGSTATS demo=103279,1023805,286590,3540,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=753160,664057,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=70607,49061,123998,93190,4301,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199027 stack=199027 delta=0 fallback=0 fast_obj=61801 slow_obj=137226 fast_b=5239433536 slow_b=10844334976
+DIVERGE map=199080 stack=199080 delta=0 fallback=0 fast_obj=61741 slow_obj=137339 fast_b=5239431552 slow_b=10844382528
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=2385494 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1462273 evict_calls=351230 demo_tot=1695965 promo_tot=689533 evict_tot=869098
+MIGSTATS demo=107281,1055643,295695,3651,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=772740,689533,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=71703,51034,128149,95936,4408,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199123 stack=199123 delta=0 fallback=0 fast_obj=61711 slow_obj=137412 fast_b=5239415296 slow_b=10844324096
+DIVERGE map=199093 stack=199093 delta=0 fallback=0 fast_obj=61707 slow_obj=137386 fast_b=5239442304 slow_b=10844317760
+DIVERGE map=199127 stack=199127 delta=0 fallback=0 fast_obj=61720 slow_obj=137407 fast_b=5239473664 slow_b=10844259328
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=2462420 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1507329 evict_calls=361299 demo_tot=1747517 promo_tot=714910 evict_tot=895219
+MIGSTATS demo=111320,1087441,304797,3768,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=792419,714910,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=72802,52949,132400,98640,4508,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199203 stack=199203 delta=0 fallback=0 fast_obj=61752 slow_obj=137451 fast_b=5239432768 slow_b=10844322304
+DIVERGE map=199270 stack=199270 delta=0 fallback=0 fast_obj=61766 slow_obj=137504 fast_b=5239442048 slow_b=10844360832
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=2539052 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1552385 evict_calls=371524 demo_tot=1798872 promo_tot=740182 evict_tot=921166
+MIGSTATS demo=115448,1119255,313804,3875,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=812203,740182,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=73970,55034,136625,101296,4599,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199308 stack=199308 delta=0 fallback=0 fast_obj=61816 slow_obj=137492 fast_b=5239436608 slow_b=10844316096
+DIVERGE map=199285 stack=199285 delta=0 fallback=0 fast_obj=61751 slow_obj=137534 fast_b=5239390080 slow_b=10844378112
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=2609108 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1593345 evict_calls=380876 demo_tot=1845606 promo_tot=763505 evict_tot=944558
+MIGSTATS demo=119253,1147993,322116,3980,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=829840,763505,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=75090,56888,140591,103620,4687,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199267 stack=199267 delta=0 fallback=0 fast_obj=61731 slow_obj=137536 fast_b=5239393408 slow_b=10844393856
+DIVERGE map=199327 stack=199327 delta=0 fallback=0 fast_obj=61802 slow_obj=137525 fast_b=5239455104 slow_b=10844305088
+DIVERGE map=199365 stack=199365 delta=0 fallback=0 fast_obj=61828 slow_obj=137537 fast_b=5239394880 slow_b=10844346432
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=2679117 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1634305 evict_calls=390253 demo_tot=1892260 promo_tot=786859 evict_tot=967818
+MIGSTATS demo=123012,1176932,330283,4075,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=847446,786859,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=76274,58801,144448,105956,4774,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199343 stack=199343 delta=0 fallback=0 fast_obj=61785 slow_obj=137558 fast_b=5239405824 slow_b=10844387520
+DIVERGE map=199444 stack=199444 delta=0 fallback=0 fast_obj=61885 slow_obj=137559 fast_b=5239332544 slow_b=10844378496
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=2749179 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1675265 evict_calls=399667 demo_tot=1938828 promo_tot=810353 evict_tot=990900
+MIGSTATS demo=126878,1205693,338516,4175,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=864912,810353,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=77407,60762,148401,108261,4836,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199533 stack=199533 delta=0 fallback=0 fast_obj=62000 slow_obj=137533 fast_b=5239341312 slow_b=10844428672
+DIVERGE map=199756 stack=199756 delta=0 fallback=0 fast_obj=62099 slow_obj=137657 fast_b=5239358336 slow_b=10844354432
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=2819215 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1716225 evict_calls=409081 demo_tot=1985431 promo_tot=833786 evict_tot=1014056
+MIGSTATS demo=130712,1234497,346733,4280,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=882439,833786,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=78528,62739,152381,110521,4912,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199821 stack=199821 delta=0 fallback=0 fast_obj=62249 slow_obj=137572 fast_b=5239373184 slow_b=10844324416
+DIVERGE map=199893 stack=199893 delta=0 fallback=0 fast_obj=62185 slow_obj=137708 fast_b=5239289408 slow_b=10844375616
+DIVERGE map=200092 stack=200092 delta=0 fallback=0 fast_obj=62194 slow_obj=137898 fast_b=5239350976 slow_b=10844351296
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=2889673 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1757185 evict_calls=418510 demo_tot=2032194 promo_tot=857482 evict_tot=1036796
+MIGSTATS demo=134635,1263071,355087,4389,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=899703,857482,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=79747,64683,156383,112712,4985,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=200259 stack=200259 delta=0 fallback=0 fast_obj=62137 slow_obj=138122 fast_b=5239296960 slow_b=10844297792
+DIVERGE map=200385 stack=200385 delta=0 fallback=0 fast_obj=62118 slow_obj=138267 fast_b=5239270400 slow_b=10844352896
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=2960204 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1798145 evict_calls=427898 demo_tot=2079054 promo_tot=881154 evict_tot=1059558
+MIGSTATS demo=138511,1291606,363533,4492,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=916991,881154,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=80959,66621,160325,114933,5060,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=200685 stack=200685 delta=0 fallback=0 fast_obj=62338 slow_obj=138347 fast_b=5239243008 slow_b=10844337280
+DIVERGE map=200930 stack=200930 delta=0 fallback=0 fast_obj=62572 slow_obj=138358 fast_b=5239212416 slow_b=10844339200
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=3030360 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1839105 evict_calls=437412 demo_tot=2125627 promo_tot=904735 evict_tot=1082481
+MIGSTATS demo=142540,1320210,371734,4618,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=934370,904735,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=82125,68689,164318,117141,5139,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=201147 stack=201147 delta=0 fallback=0 fast_obj=62646 slow_obj=138501 fast_b=5239254464 slow_b=10844314880
+DIVERGE map=201268 stack=201268 delta=0 fallback=0 fast_obj=62465 slow_obj=138803 fast_b=5239227392 slow_b=10844332608
+DIVERGE map=201459 stack=201458 delta=1 fallback=0 fast_obj=62393 slow_obj=139065 fast_b=5239200448 slow_b=10844224640
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=3101143 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1880065 evict_calls=446816 demo_tot=2172660 promo_tot=928486 evict_tot=1105114
+MIGSTATS demo=146499,1348555,380263,4745,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=951579,928486,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=83377,70657,168201,119361,5220,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=201671 stack=201671 delta=0 fallback=0 fast_obj=62492 slow_obj=139179 fast_b=5239177664 slow_b=10844300160
+DIVERGE map=201789 stack=201789 delta=0 fallback=0 fast_obj=62637 slow_obj=139152 fast_b=5239161792 slow_b=10844353920
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=3171763 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1921025 evict_calls=456365 demo_tot=2219636 promo_tot=952130 evict_tot=1128254
+MIGSTATS demo=150520,1376857,388764,4881,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=968895,952130,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=84600,72629,172231,121604,5301,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=201954 stack=201954 delta=0 fallback=0 fast_obj=62491 slow_obj=139463 fast_b=5239161472 slow_b=10844332416
+DIVERGE map=202082 stack=202082 delta=0 fallback=0 fast_obj=62570 slow_obj=139512 fast_b=5239088064 slow_b=10844382848
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=3243026 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=1961985 evict_calls=465763 demo_tot=2266656 promo_tot=976373 evict_tot=1150576
+MIGSTATS demo=154603,1405025,397326,5028,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=985612,976373,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=85891,74611,176139,123746,5376,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=202289 stack=202289 delta=0 fallback=0 fast_obj=62593 slow_obj=139696 fast_b=5239125952 slow_b=10844300288
+DIVERGE map=202463 stack=202462 delta=1 fallback=0 fast_obj=62705 slow_obj=139757 fast_b=5239046080 slow_b=10844250048
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=3312938 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2002318 evict_calls=475137 demo_tot=2312629 promo_tot=1000313 evict_tot=1172484
+MIGSTATS demo=158866,1432567,405717,5165,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1002005,1000313,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=87235,76576,180019,125874,5433,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=202707 stack=202707 delta=0 fallback=0 fast_obj=62875 slow_obj=139832 fast_b=5239082048 slow_b=10844271104
+DIVERGE map=202937 stack=202937 delta=0 fallback=0 fast_obj=62823 slow_obj=140114 fast_b=5238994112 slow_b=10844355776
+DIVERGE map=202959 stack=202959 delta=0 fallback=0 fast_obj=62780 slow_obj=140179 fast_b=5239032832 slow_b=10844351232
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=3385347 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2043905 evict_calls=484724 demo_tot=2360292 promo_tot=1025056 evict_tot=1195086
+MIGSTATS demo=163093,1461032,414477,5300,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1018849,1025056,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=88538,78646,184026,128001,5513,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203115 stack=203115 delta=0 fallback=0 fast_obj=62992 slow_obj=140123 fast_b=5239027712 slow_b=10844292352
+DIVERGE map=203178 stack=203178 delta=0 fallback=0 fast_obj=63028 slow_obj=140150 fast_b=5238963584 slow_b=10844368448
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=3456613 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2084865 evict_calls=494245 demo_tot=2407195 promo_tot=1049419 evict_tot=1217489
+MIGSTATS demo=167286,1489112,423002,5462,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1035446,1049419,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=89851,80727,187959,130108,5600,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203259 stack=203259 delta=0 fallback=0 fast_obj=62814 slow_obj=140445 fast_b=5238968960 slow_b=10844301376
+DIVERGE map=203305 stack=203304 delta=1 fallback=0 fast_obj=62714 slow_obj=140590 fast_b=5238962880 slow_b=10844288512
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=3527382 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2125364 evict_calls=503809 demo_tot=2453625 promo_tot=1073762 evict_tot=1239260
+MIGSTATS demo=171528,1516618,431606,5609,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1051602,1073762,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=91320,82830,191834,132165,5660,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203329 stack=203329 delta=0 fallback=0 fast_obj=62726 slow_obj=140603 fast_b=5238985024 slow_b=10844310592
+DIVERGE map=203430 stack=203430 delta=0 fallback=0 fast_obj=62744 slow_obj=140686 fast_b=5238943104 slow_b=10844347712
+DIVERGE map=203503 stack=203503 delta=0 fallback=0 fast_obj=62745 slow_obj=140758 fast_b=5238991360 slow_b=10844256832
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=3599984 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2166785 evict_calls=513490 demo_tot=2500980 promo_tot=1099007 evict_tot=1261161
+MIGSTATS demo=175913,1544805,440327,5737,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1067778,1099007,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=92837,84981,195732,134214,5726,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203597 stack=203597 delta=0 fallback=0 fast_obj=62761 slow_obj=140836 fast_b=5238948544 slow_b=10844294592
+DIVERGE map=203682 stack=203682 delta=0 fallback=0 fast_obj=62866 slow_obj=140816 fast_b=5238881728 slow_b=10844408960
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=3671322 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2207745 evict_calls=523011 demo_tot=2547559 promo_tot=1123765 evict_tot=1283007
+MIGSTATS demo=180328,1572691,448835,5888,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1083980,1123765,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=94264,87119,199560,136259,5809,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203623 stack=203623 delta=0 fallback=0 fast_obj=62792 slow_obj=140831 fast_b=5238965312 slow_b=10844340032
+DIVERGE map=203704 stack=203704 delta=0 fallback=0 fast_obj=62755 slow_obj=140949 fast_b=5238948800 slow_b=10844353536
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=3742121 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2248143 evict_calls=532481 demo_tot=2593832 promo_tot=1148293 evict_tot=1304550
+MIGSTATS demo=184608,1600140,457362,6030,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1099850,1148293,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=95663,89236,203455,138259,5868,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203757 stack=203756 delta=1 fallback=0 fast_obj=62767 slow_obj=140989 fast_b=5238912064 slow_b=10844351616
+DIVERGE map=203808 stack=203808 delta=0 fallback=0 fast_obj=62860 slow_obj=140948 fast_b=5238907456 slow_b=10844381184
+DIVERGE map=203733 stack=203733 delta=0 fallback=0 fast_obj=62691 slow_obj=141042 fast_b=5238888512 slow_b=10844375296
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=3815100 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2289665 evict_calls=542054 demo_tot=2641411 promo_tot=1173691 evict_tot=1326626
+MIGSTATS demo=188907,1628463,466108,6184,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1115974,1173691,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=97078,91356,207345,140333,5942,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203721 stack=203721 delta=0 fallback=0 fast_obj=62553 slow_obj=141168 fast_b=5238960064 slow_b=10844323264
+DIVERGE map=203683 stack=203683 delta=0 fallback=0 fast_obj=62663 slow_obj=141020 fast_b=5238918912 slow_b=10844361280
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=3886643 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2330625 evict_calls=551445 demo_tot=2687795 promo_tot=1198851 evict_tot=1348061
+MIGSTATS demo=193449,1656305,474553,6315,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1131774,1198851,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=98545,93405,211130,142346,6019,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203790 stack=203790 delta=0 fallback=0 fast_obj=62869 slow_obj=140921 fast_b=5238956480 slow_b=10844256256
+DIVERGE map=203916 stack=203916 delta=0 fallback=0 fast_obj=62931 slow_obj=140985 fast_b=5238887808 slow_b=10844338112
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=3958480 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2371585 evict_calls=560858 demo_tot=2734537 promo_tot=1223944 evict_tot=1369521
+MIGSTATS demo=197872,1684097,483157,6456,3,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1147641,1223944,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=99992,95486,214901,144396,6083,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203917 stack=203917 delta=0 fallback=0 fast_obj=62829 slow_obj=141088 fast_b=5238824640 slow_b=10844405120
+DIVERGE map=203891 stack=203891 delta=0 fallback=0 fast_obj=62738 slow_obj=141153 fast_b=5238946432 slow_b=10844275392
+DIVERGE map=203954 stack=203954 delta=0 fallback=0 fast_obj=62768 slow_obj=141186 fast_b=5238899968 slow_b=10844356864
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=4030557 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2412545 evict_calls=570220 demo_tot=2781116 promo_tot=1249442 evict_tot=1390527
+MIGSTATS demo=202432,1711708,491804,6597,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1163103,1249442,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=101465,97558,218752,146293,6152,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203966 stack=203966 delta=0 fallback=0 fast_obj=62926 slow_obj=141040 fast_b=5238884608 slow_b=10844288320
+DIVERGE map=203888 stack=203888 delta=0 fallback=0 fast_obj=62726 slow_obj=141162 fast_b=5238897920 slow_b=10844347456
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=4102707 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2453505 evict_calls=579609 demo_tot=2827895 promo_tot=1274814 evict_tot=1411825
+MIGSTATS demo=206845,1739458,500429,6769,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1178691,1274814,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=102883,99680,222558,148255,6233,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203884 stack=203884 delta=0 fallback=0 fast_obj=62711 slow_obj=141173 fast_b=5238927808 slow_b=10844304512
+DIVERGE map=203888 stack=203888 delta=0 fallback=0 fast_obj=62636 slow_obj=141252 fast_b=5238908864 slow_b=10844366208
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=4174766 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2494465 evict_calls=588994 demo_tot=2874376 promo_tot=1300392 evict_tot=1432890
+MIGSTATS demo=211418,1767161,508971,6911,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1194073,1300392,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=104330,101881,226335,150140,6308,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203931 stack=203931 delta=0 fallback=0 fast_obj=62844 slow_obj=141087 fast_b=5238924416 slow_b=10844353728
+DIVERGE map=203886 stack=203886 delta=0 fallback=0 fast_obj=62813 slow_obj=141073 fast_b=5238892096 slow_b=10844370112
+DIVERGE map=204023 stack=204023 delta=0 fallback=0 fast_obj=62703 slow_obj=141320 fast_b=5238925120 slow_b=10844337088
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=4246959 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2535425 evict_calls=598405 demo_tot=2921202 promo_tot=1325760 evict_tot=1454097
+MIGSTATS demo=215962,1794645,517730,7084,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1209665,1325760,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=105785,104026,230119,152104,6371,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=204048 stack=204048 delta=0 fallback=0 fast_obj=62853 slow_obj=141195 fast_b=5238922880 slow_b=10844308032
+DIVERGE map=204032 stack=204032 delta=0 fallback=0 fast_obj=62866 slow_obj=141166 fast_b=5238895808 slow_b=10844282112
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=4318958 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2576385 evict_calls=607755 demo_tot=2967717 promo_tot=1351245 evict_tot=1475258
+MIGSTATS demo=220588,1822249,526307,7237,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1225140,1351245,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=107224,106156,233867,154054,6454,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203867 stack=203867 delta=0 fallback=0 fast_obj=62659 slow_obj=141208 fast_b=5238919168 slow_b=10844340480
+DIVERGE map=203904 stack=203904 delta=0 fallback=0 fast_obj=62850 slow_obj=141054 fast_b=5238899136 slow_b=10844351424
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=4398030 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2621441 evict_calls=617901 demo_tot=3018878 promo_tot=1379154 evict_tot=1498616
+MIGSTATS demo=225621,1852671,535764,7381,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1242287,1379154,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=108756,108431,237890,156292,6532,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203935 stack=203935 delta=0 fallback=0 fast_obj=62784 slow_obj=141151 fast_b=5238888704 slow_b=10844380608
+DIVERGE map=203817 stack=203817 delta=0 fallback=0 fast_obj=62631 slow_obj=141186 fast_b=5238892032 slow_b=10844361344
+DIVERGE map=203784 stack=203784 delta=0 fallback=0 fast_obj=62738 slow_obj=141046 fast_b=5238939968 slow_b=10844303424
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=4477054 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2666497 evict_calls=627988 demo_tot=3070070 promo_tot=1406985 evict_tot=1522078
+MIGSTATS demo=230566,1883296,545101,7530,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1259512,1406985,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=110246,110563,242098,158460,6621,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203811 stack=203811 delta=0 fallback=0 fast_obj=62750 slow_obj=141061 fast_b=5238924864 slow_b=10844366720
+DIVERGE map=203911 stack=203911 delta=0 fallback=0 fast_obj=62797 slow_obj=141114 fast_b=5238921984 slow_b=10844296064
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=4555993 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2711553 evict_calls=638173 demo_tot=3121169 promo_tot=1434826 evict_tot=1545342
+MIGSTATS demo=235566,1913826,554460,7697,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1276727,1434826,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=111748,112780,246328,160636,6681,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203864 stack=203864 delta=0 fallback=0 fast_obj=62847 slow_obj=141017 fast_b=5238934592 slow_b=10844269376
+DIVERGE map=203660 stack=203660 delta=0 fallback=0 fast_obj=62819 slow_obj=140841 fast_b=5238968768 slow_b=10844310400
+DIVERGE map=203691 stack=203691 delta=0 fallback=0 fast_obj=62831 slow_obj=140860 fast_b=5238939776 slow_b=10844334528
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=4627408 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2752513 evict_calls=647531 demo_tot=3167649 promo_tot=1459766 evict_tot=1567038
+MIGSTATS demo=240091,1941650,562929,7839,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1292747,1459766,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=113139,114828,250113,162698,6753,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203534 stack=203534 delta=0 fallback=0 fast_obj=62659 slow_obj=140875 fast_b=5238933632 slow_b=10844378432
+DIVERGE map=203401 stack=203401 delta=0 fallback=0 fast_obj=62644 slow_obj=140757 fast_b=5238905216 slow_b=10844424128
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=4706192 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2797569 evict_calls=657740 demo_tot=3218961 promo_tot=1487233 evict_tot=1590973
+MIGSTATS demo=245056,1972136,572374,7999,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1310336,1487233,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=114570,117091,254239,165000,6840,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203400 stack=203400 delta=0 fallback=0 fast_obj=62771 slow_obj=140629 fast_b=5238991936 slow_b=10844300096
+DIVERGE map=203394 stack=203394 delta=0 fallback=0 fast_obj=62695 slow_obj=140699 fast_b=5239006592 slow_b=10844332288
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=4784091 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2842156 evict_calls=667649 demo_tot=3269691 promo_tot=1514404 evict_tot=1614664
+MIGSTATS demo=249821,2002495,581710,8126,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1327752,1514404,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=115929,119220,258311,167255,6934,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203282 stack=203281 delta=1 fallback=0 fast_obj=62658 slow_obj=140623 fast_b=5238944640 slow_b=10844386432
+DIVERGE map=203326 stack=203326 delta=0 fallback=0 fast_obj=62567 slow_obj=140759 fast_b=5238999808 slow_b=10844335680
+DIVERGE map=203201 stack=203201 delta=0 fallback=0 fast_obj=62510 slow_obj=140691 fast_b=5239017408 slow_b=10844281280
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=4856540 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2883585 evict_calls=676954 demo_tot=3316959 promo_tot=1539583 evict_tot=1636632
+MIGSTATS demo=254302,2030554,590463,8262,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1344002,1539583,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=117245,121240,262111,169337,7021,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203222 stack=203222 delta=0 fallback=0 fast_obj=62465 slow_obj=140757 fast_b=5238967360 slow_b=10844352576
+DIVERGE map=203155 stack=203155 delta=0 fallback=0 fast_obj=62580 slow_obj=140575 fast_b=5238980160 slow_b=10844359040
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=4934783 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2928641 evict_calls=687157 demo_tot=3368014 promo_tot=1566771 evict_tot=1660759
+MIGSTATS demo=259147,2061400,599708,8382,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1361870,1566771,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=118677,123405,266328,171625,7122,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=203154 stack=203154 delta=0 fallback=0 fast_obj=62680 slow_obj=140474 fast_b=5238996992 slow_b=10844299648
+DIVERGE map=203023 stack=203023 delta=0 fallback=0 fast_obj=62748 slow_obj=140275 fast_b=5239020416 slow_b=10844312832
+DIVERGE map=202911 stack=202911 delta=0 fallback=0 fast_obj=62529 slow_obj=140382 fast_b=5238987712 slow_b=10844334016
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=5006035 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=2969601 evict_calls=696459 demo_tot=3414817 promo_tot=1591220 evict_tot=1683232
+MIGSTATS demo=263495,2089231,608351,8520,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1378381,1591220,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=119926,125408,270098,173799,7228,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=202794 stack=202794 delta=0 fallback=0 fast_obj=62455 slow_obj=140339 fast_b=5239053696 slow_b=10844350720
+DIVERGE map=202821 stack=202821 delta=0 fallback=0 fast_obj=62389 slow_obj=140432 fast_b=5238974208 slow_b=10844387776
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=5077236 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=3010561 evict_calls=705840 demo_tot=3461543 promo_tot=1615694 evict_tot=1705509
+MIGSTATS demo=267860,2117099,616952,8646,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1394867,1615694,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=121214,127420,273966,175930,7310,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=202700 stack=202700 delta=0 fallback=0 fast_obj=62494 slow_obj=140206 fast_b=5239074752 slow_b=10844309632
+DIVERGE map=202575 stack=202574 delta=1 fallback=0 fast_obj=62395 slow_obj=140179 fast_b=5239039680 slow_b=10844248640
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=5148165 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=3051521 evict_calls=715232 demo_tot=3508289 promo_tot=1639879 evict_tot=1728249
+MIGSTATS demo=272035,2145248,625454,8780,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1411642,1639879,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=122447,129441,277758,178185,7401,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=202379 stack=202379 delta=0 fallback=0 fast_obj=62321 slow_obj=140058 fast_b=5239105216 slow_b=10844242560
+DIVERGE map=202298 stack=202298 delta=0 fallback=0 fast_obj=62223 slow_obj=140075 fast_b=5239094528 slow_b=10844355328
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=5219008 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=3092481 evict_calls=724694 demo_tot=3554970 promo_tot=1664045 evict_tot=1750937
+MIGSTATS demo=276278,2173346,633951,8902,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1428436,1664045,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=123700,131507,281606,180402,7479,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=202303 stack=202303 delta=0 fallback=0 fast_obj=62282 slow_obj=140021 fast_b=5239097792 slow_b=10844354048
+DIVERGE map=202175 stack=202175 delta=0 fallback=0 fast_obj=62326 slow_obj=139849 fast_b=5239086016 slow_b=10844361280
+DIVERGE map=202078 stack=202078 delta=0 fallback=0 fast_obj=62201 slow_obj=139877 fast_b=5239120128 slow_b=10844323712
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=5289847 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=3133441 evict_calls=734392 demo_tot=3601769 promo_tot=1688081 evict_tot=1773843
+MIGSTATS demo=280510,2201374,642516,9037,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1445360,1688081,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=125004,133563,285683,182595,7547,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=201880 stack=201880 delta=0 fallback=0 fast_obj=62125 slow_obj=139755 fast_b=5239071936 slow_b=10844403136
+DIVERGE map=201657 stack=201657 delta=0 fallback=0 fast_obj=62024 slow_obj=139633 fast_b=5239198720 slow_b=10844322816
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=5360446 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=3174401 evict_calls=744143 demo_tot=3648684 promo_tot=1711764 evict_tot=1797439
+MIGSTATS demo=284609,2229560,651054,9174,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1462637,1711764,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=126340,135590,289603,184977,7633,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=201294 stack=201294 delta=0 fallback=0 fast_obj=61971 slow_obj=139323 fast_b=5239192768 slow_b=10844317120
+DIVERGE map=201076 stack=201076 delta=0 fallback=0 fast_obj=61907 slow_obj=139169 fast_b=5239242240 slow_b=10844298432
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=5428901 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=3214472 evict_calls=753665 demo_tot=3694447 promo_tot=1734459 evict_tot=1821003
+MIGSTATS demo=288506,2257437,659216,9309,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1480013,1734459,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=127565,137503,293535,187340,7722,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=200982 stack=200982 delta=0 fallback=0 fast_obj=61997 slow_obj=138985 fast_b=5239244224 slow_b=10844337216
+DIVERGE map=200806 stack=200806 delta=0 fallback=0 fast_obj=61884 slow_obj=138922 fast_b=5239225664 slow_b=10844392192
+DIVERGE map=200666 stack=200666 delta=0 fallback=0 fast_obj=61998 slow_obj=138668 fast_b=5239251328 slow_b=10844367616
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=5500170 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=3256321 evict_calls=763969 demo_tot=3742411 promo_tot=1757760 evict_tot=1846082
+MIGSTATS demo=292428,2286635,667826,9428,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1498561,1757760,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=128920,139631,297848,189755,7815,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=200508 stack=200508 delta=0 fallback=0 fast_obj=62048 slow_obj=138460 fast_b=5239247616 slow_b=10844370688
+DIVERGE map=200427 stack=200427 delta=0 fallback=0 fast_obj=61990 slow_obj=138437 fast_b=5239315136 slow_b=10844333184
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=5568917 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=3296862 evict_calls=774145 demo_tot=3788951 promo_tot=1779967 evict_tot=1870730
+MIGSTATS demo=296129,2315057,676143,9529,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1516895,1779967,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=130219,141784,302077,192164,7901,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=200232 stack=200231 delta=1 fallback=0 fast_obj=61977 slow_obj=138254 fast_b=5239289664 slow_b=10844319744
+DIVERGE map=199935 stack=199935 delta=0 fallback=0 fast_obj=61860 slow_obj=138075 fast_b=5239340352 slow_b=10844391360
+DIVERGE map=199701 stack=199701 delta=0 fallback=0 fast_obj=61708 slow_obj=137993 fast_b=5239386048 slow_b=10844325632
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=5631815 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=3334145 evict_calls=783486 demo_tot=3831970 promo_tot=1799851 evict_tot=1894193
+MIGSTATS demo=299438,2341144,683927,9632,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1534294,1799851,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=131352,143660,305966,194509,7999,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199532 stack=199532 delta=0 fallback=0 fast_obj=61789 slow_obj=137743 fast_b=5239422144 slow_b=10844350848
+DIVERGE map=199439 stack=199439 delta=0 fallback=0 fast_obj=61895 slow_obj=137544 fast_b=5239400640 slow_b=10844291520
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=5693556 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=3371009 evict_calls=792919 demo_tot=3874418 promo_tot=1819145 evict_tot=1917767
+MIGSTATS demo=302583,2367233,691446,9743,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1551864,1819145,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=132531,145553,309858,196897,8080,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=199230 stack=199230 delta=0 fallback=0 fast_obj=61668 slow_obj=137562 fast_b=5239397824 slow_b=10844346368
+DIVERGE map=199061 stack=199061 delta=0 fallback=0 fast_obj=61579 slow_obj=137482 fast_b=5239424576 slow_b=10844399808
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=5754910 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=3407873 evict_calls=802496 demo_tot=3916984 promo_tot=1837929 evict_tot=1941811
+MIGSTATS demo=305698,2393266,699058,9847,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1569944,1837929,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=133636,147432,314025,199231,8172,0,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=198837 stack=198837 delta=0 fallback=0 fast_obj=61571 slow_obj=137266 fast_b=5239470336 slow_b=10844332032
+DIVERGE map=198586 stack=198586 delta=0 fallback=0 fast_obj=61522 slow_obj=137064 fast_b=5239531904 slow_b=10844352768
+DIVERGE map=198353 stack=198353 delta=0 fallback=0 fast_obj=61412 slow_obj=136941 fast_b=5239532992 slow_b=10844305152
+MIGSTATS queue_depth_max=73 burst_max=12 pending_demote_max=51 pending_promote_max=22
+MIGSTATS pending_net_max=41
+MIGSTATS applied=5815870 gone=0 declined=0 superseded=0
+MIGSTATS mig_calls=3444737 evict_calls=812152 demo_tot=3959592 promo_tot=1856279 evict_tot=1966456
+MIGSTATS demo=308595,2419740,706444,9954,4,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS promo=1588458,1856279,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+MIGSTATS evict=134729,149333,318096,201733,8260,1,0,0,0,0,0,0,0,0,0,0
+DIVERGE map=198058 stack=198058 delta=0 fallback=0 fast_obj=61352 slow_obj=136706 fast_b=5239508032 slow_b=10844399232
+DIVERGE map=197949 stack=197949 delta=0 fallback=0 fast_obj=61401 slow_obj=136548 fast_b=5239526720 slow_b=10844426432
