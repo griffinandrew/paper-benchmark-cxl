@@ -13,8 +13,14 @@ runs with --cpunodebind=0 --membind=0 so everything that is not explicitly mbind
 (the object map, eviction stack, value headers, connection buffers) has one home; the
 client runs on node 1 so the harness never lands in node 0's figures.
 
+The client defaults to the real-key build, which reads both trace formats. The
+Twitter traces are v2 and carry each request's real key, so they need a String-key
+server (~/paper/bin/paper-server-*-realkeys); the u64 servers reject non-numeric
+keys. A v1 trace's keys go out as their u64's decimal string, as they always did.
+
 Usage: run_mem.py --label L --server BIN --policy P --trace T --records N
                   --fast BYTES --max BYTES [--port P] [--clients K] [--drain S]
+                  [--client BIN]
 """
 import argparse
 import csv
@@ -27,7 +33,7 @@ import subprocess
 import sys
 import time
 
-CLIENT = os.path.expanduser("~/paper/targets/bench-client/release/paper-bench-client")
+CLIENT = os.path.expanduser("~/paper/bin/paper-bench-client-realkeys")
 GIB = 1 << 30
 SELF_STATS = 200
 
@@ -116,7 +122,10 @@ def main():
     ap.add_argument("--clients", type=int, default=1, choices=[1])
     ap.add_argument("--drain", type=int, default=30)
     ap.add_argument("--every", type=float, default=2.0)
+    ap.add_argument("--client", default=CLIENT)
     a = ap.parse_args()
+    if not os.access(a.client, os.X_OK):
+        sys.exit("no client at %s" % a.client)
 
     out = os.path.expanduser("~/paper/memrun/%s" % a.label)
     os.makedirs(out, exist_ok=True)
@@ -139,8 +148,9 @@ def main():
 
     # numactl execs, so the server's pid is the Popen pid.
     pid = server.pid
-    print("label %s  server %s  policy %s  trace %s  records %d x %d clients" % (
-        a.label, os.path.basename(a.server), a.policy, os.path.basename(a.trace), a.records, a.clients))
+    print("label %s  server %s  client %s  policy %s  trace %s  records %d x %d clients" % (
+        a.label, os.path.basename(a.server), os.path.basename(a.client), a.policy,
+        os.path.basename(a.trace), a.records, a.clients))
     print("fast %.2f GiB  max %.2f GiB  (slow = %.2f GiB)  server pid %d" % (
         a.fast / GIB, a.max / GIB, (a.max - a.fast) / GIB, pid), flush=True)
     before, _ = numa_pages(pid)
@@ -149,7 +159,7 @@ def main():
     per_client = a.records // a.clients
     clients = []
     for i in range(a.clients):
-        cmd = ["numactl", "--cpunodebind=1", "--membind=1", CLIENT, "--addr", "127.0.0.1:%d" % a.port,
+        cmd = ["numactl", "--cpunodebind=1", "--membind=1", a.client, "--addr", "127.0.0.1:%d" % a.port,
                "--trace-path", a.trace, "--trace-limit", str(per_client), "--read-through"]
         clients.append(subprocess.Popen(cmd, stdout=open(out + "/client%d.log" % i, "w"),
                                         stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL))
