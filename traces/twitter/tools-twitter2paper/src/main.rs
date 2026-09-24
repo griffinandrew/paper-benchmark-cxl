@@ -40,6 +40,7 @@ use std::{
     fs::File,
     hash::{BuildHasherDefault, Hasher},
     io::{self, BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write},
+    os::unix::io::AsRawFd,
     process::{Child, ChildStdout, Command, Stdio},
     time::Instant,
 };
@@ -55,6 +56,81 @@ const REC_FIXED: usize = 18;
 const MAX_KEY_LEN: usize = u8::MAX as usize;
 const V1_REC: usize = 25;
 const PROGRESS_EVERY: u64 = 50_000_000;
+
+/// Bytes written (or read) between flushing them to disk and dropping them from the page
+/// cache. A conversion streams 100+ GB, and with no bound the kernel lets tens of GB of
+/// dirty cache pile up in front of a slow disk, squeezing every process on the machine:
+/// converting Meta 202206 onto cxl's hard disk left 54 GB dirty and node 0 with 0.5 GB free.
+const DROP_BEHIND: u64 = 256 << 20;
+
+/// Advisory, so a failure only means the pages stay cached. `len` 0 means to end of file.
+fn drop_cached(file: &File, offset: u64, len: u64) {
+    // SAFETY: posix_fadvise only reads its arguments; the descriptor is open for `file`'s life.
+    unsafe {
+        libc::posix_fadvise(file.as_raw_fd(), offset as libc::off_t, len as libc::off_t, libc::POSIX_FADV_DONTNEED);
+    }
+}
+
+/// Writes to a file and, every DROP_BEHIND bytes, waits for them to reach the disk and drops
+/// them from the page cache: at most one chunk of the output is ever cached.
+struct DropBehindWriter { file: File, written: u64, dropped: u64 }
+
+impl DropBehindWriter {
+    fn new(file: File) -> Self { DropBehindWriter { file, written: 0, dropped: 0 } }
+
+    fn drop_behind(&mut self) -> io::Result<()> {
+        self.file.sync_data()?;
+        drop_cached(&self.file, self.dropped, self.written - self.dropped);
+        self.dropped = self.written;
+        Ok(())
+    }
+
+    fn into_file(mut self) -> io::Result<File> {
+        self.drop_behind()?;
+        Ok(self.file)
+    }
+}
+
+impl Write for DropBehindWriter {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        let n = self.file.write(buf)?;
+        self.written += n as u64;
+        if self.written - self.dropped >= DROP_BEHIND { self.drop_behind()? }
+        Ok(n)
+    }
+
+    fn flush(&mut self) -> io::Result<()> { self.file.flush() }
+}
+
+/// Reads a file and drops what has been read from the page cache every DROP_BEHIND bytes.
+struct DropBehindReader { file: File, read: u64, dropped: u64 }
+
+impl Read for DropBehindReader {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let n = self.file.read(buf)?;
+        self.read += n as u64;
+        if self.read - self.dropped >= DROP_BEHIND {
+            drop_cached(&self.file, self.dropped, self.read - self.dropped);
+            self.dropped = self.read;
+        }
+        Ok(n)
+    }
+}
+
+/// Creates `path` for a trace, writing through a DropBehindWriter.
+fn create_trace(path: &str) -> io::Result<BufWriter<DropBehindWriter>> {
+    Ok(BufWriter::with_capacity(8 << 20, DropBehindWriter::new(File::create(path)?)))
+}
+
+/// Rewrites the header of a finished trace, syncs it, and drops the whole file from the cache.
+fn finish_trace(out: BufWriter<DropBehindWriter>, header: &Header) -> io::Result<()> {
+    let mut file = out.into_inner().map_err(|e| e.into_error())?.into_file()?;
+    file.seek(SeekFrom::Start(0))?;
+    file.write_all(&header.encode())?;
+    file.sync_all()?;
+    drop_cached(&file, 0, 0);
+    Ok(())
+}
 
 /// Keys in the map are already xxh3 hashes, so hashing them again is wasted work.
 #[derive(Default)]
@@ -289,7 +365,7 @@ fn convert(o: &Opts) -> io::Result<()> {
 
     // ---- pass 2: emit gets ----
     let t1 = Instant::now();
-    let mut out = BufWriter::with_capacity(8 << 20, File::create(&o.output)?);
+    let mut out = create_trace(&o.output)?;
     // Placeholder: the counts are only known once pass 2 is done, then this is rewritten.
     out.write_all(&[0u8; HEADER_LEN])?;
     let mut written = 0u64;
@@ -329,10 +405,7 @@ fn convert(o: &Opts) -> io::Result<()> {
 
     let body_bytes = written * REC_FIXED as u64 + key_bytes;
     let header = Header { records: written, first_ts: first_ts.unwrap_or(0), last_ts: prev_ts, key_bytes, body_bytes };
-    let mut file = out.into_inner().map_err(|e| e.into_error())?;
-    file.seek(SeekFrom::Start(0))?;
-    file.write_all(&header.encode())?;
-    file.sync_all()?;
+    finish_trace(out, &header)?;
 
     let mut op_list: Vec<_> = ops.iter().map(|(k, v)| (String::from_utf8_lossy(k).into_owned(), *v)).collect();
     op_list.sort_by(|a, b| b.1.cmp(&a.1));
@@ -370,7 +443,7 @@ fn convert(o: &Opts) -> io::Result<()> {
 /// Reads a v2 file record by record, handing each (fixed part, key) to `f`.
 /// Returns the header and the number of body bytes consumed.
 fn for_each_record<F: FnMut(&[u8; REC_FIXED], &[u8])>(path: &str, mut f: F) -> io::Result<(Header, u64)> {
-    let mut r = BufReader::with_capacity(16 << 20, File::open(path)?);
+    let mut r = BufReader::with_capacity(16 << 20, DropBehindReader { file: File::open(path)?, read: 0, dropped: 0 });
     let mut hb = [0u8; HEADER_LEN];
     r.read_exact(&mut hb)?;
     let header = Header::decode(&hb)?;
