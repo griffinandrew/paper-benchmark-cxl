@@ -20,7 +20,7 @@ Source: Twitter twemcache traces, https://ftp.pdl.cmu.edu/pub/datasets/twemcache
 | cluster49.bin | 415,283,000 | 25.7 GB | 799,295,267 | 1,594,452 | 7.26 days | 2026-09-15 |
 | cluster23.bin | 1,995,856,345 | 109.7 GB | 5,333,543,178 | 1,441,793,798 | 7.21 days | 2026-09-15 |
 
-Raw downloads are in `raw/`. Converter summaries are in `logs/cluster<N>.summary.txt`.
+The raw downloads were deleted on 2026-09-24, after every file was converted and verified; `fetch_convert.sh` downloads them into `raw/` again, which re-converting and the checks against the source need. Converter summaries are in `logs/cluster<N>.summary.txt`.
 
 ## Format
 v2: a 64-byte header, then variable-length little-endian records (layout defined in `tools-twitter2paper`,
