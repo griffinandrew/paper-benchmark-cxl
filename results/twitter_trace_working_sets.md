@@ -13,6 +13,99 @@ no failures.
 | Distinct objects | 3,948,647,618 |
 | Compressed bytes processed | 1.94 TiB (2,129,937,413,922 B) |
 
+Those figures count values only, under this document's rules. For the 12
+clusters the benchmark replays, the next section measures their converted
+traces with keys counted.
+
+## Key + value: the 12 converted clusters (v2 traces, 2026-09-24)
+
+The benchmark replays 12 of these clusters from converted `.bin` files, which
+since 2026-09-23 carry each request's real (anonymized) key
+(`traces/twitter/README.md`). This section measures those files with **keys
+counted**: an object's size is its key bytes plus its value bytes.
+
+The converted files follow the conversion's rules, not this document's, and on
+some clusters those rules move the numbers more than the keys do:
+
+- **Zero-size gets are kept**, and every get carries its key's **maximum**
+  value size over the week, including sizes seen only on sets. This document
+  drops zero-size gets and uses the first non-zero size.
+- `gets` is replayed as well as `get`.
+- A get is dropped only if its key never has a size anywhere in the trace.
+
+So each row has three working sets, one per step: this document's (raw, first
+size, values only), the converted files' values only, and their key + value.
+**keys** is the difference of the last two, the key bytes of the distinct
+objects; recomputing cluster26 straight from its file, without these tools,
+gives exactly the same figures. **mean key** and **mean object** are per
+distinct object, like `mean obj` below, and the read-through columns are
+defined as below, over the converted files' records.
+
+| cluster | WSS, raw (first size, values) | v2, values | v2, **key + value** | keys | key share | distinct (v2) | replayed records (v2) | mean key | mean object | read-through get:set (inf) | compulsory miss |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| cluster37 | 165.4 GiB | 10.8 TiB | **10.8 TiB** | 38.9 GiB | 0.4% | 583,626,220 | 1,915,084,646 | 72 B | 20,430 B | 0.695:0.305 | 0.3048 |
+| cluster23 | 285.1 GiB | 285.3 GiB | **328.9 GiB** | 43.6 GiB | 13.2% | 1,360,987,963 | 1,995,856,345 | 34 B | 259 B | 0.318:0.682 | 0.6819 |
+| cluster50 | 73.9 GiB | 130.4 GiB | **130.4 GiB** | 37.3 MiB | 0.0% | 2,118,036 | 71,123,080 | 18 B | 66,107 B | 0.970:0.030 | 0.0298 |
+| cluster35 | 71.9 GiB | 72.0 GiB | **72.7 GiB** | 739.9 MiB | 1.0% | 40,835,282 | 1,159,604,930 | 19 B | 1,912 B | 0.965:0.035 | 0.0352 |
+| cluster19 | 13.0 GiB | 27.3 GiB | **38.9 GiB** | 11.6 GiB | 29.9% | 295,517,850 | 1,404,330,398 | 42 B | 141 B | 0.790:0.210 | 0.2104 |
+| cluster53 | 12.7 GiB | 14.0 GiB | **14.1 GiB** | 80.8 MiB | 0.6% | 2,825,288 | 178,433,133 | 30 B | 5,368 B | 0.984:0.016 | 0.0158 |
+| cluster26 | 8.6 GiB | 10.8 GiB | **12.2 GiB** | 1.5 GiB | 11.9% | 12,211,000 | 110,029,212 | 128 B | 1,074 B | 0.889:0.111 | 0.1110 |
+| cluster49 | 5.2 GiB | 11.3 GiB | **11.3 GiB** | 46.8 MiB | 0.4% | 1,115,894 | 415,283,000 | 44 B | 10,871 B | 0.997:0.003 | 0.0027 |
+| cluster7 | 7.4 GiB | 8.6 GiB | **8.7 GiB** | 74.8 MiB | 0.8% | 4,467,941 | 851,370,561 | 18 B | 2,083 B | 0.995:0.005 | 0.0052 |
+| cluster45 | 2.9 GiB | 4.9 GiB | **5.3 GiB** | 412.7 MiB | 7.6% | 43,279,039 | 148,615,461 | 10 B | 131 B | 0.709:0.291 | 0.2912 |
+| cluster8 | 1.1 GiB | 3.3 GiB | **3.4 GiB** | 5.9 MiB | 0.2% | 265,926 | 655,690,742 | 23 B | 13,531 B | 1.000:0.000 | 0.0004 |
+| cluster3 | 525.7 MiB | 649.5 MiB | **762.0 MiB** | 112.5 MiB | 14.8% | 6,239,718 | 814,633,646 | 19 B | 128 B | 0.992:0.008 | 0.0077 |
+| **12 clusters** | 647.7 GiB | 11.4 TiB | **11.5 TiB** | 97.0 GiB | 0.8% | 2,353,490,157 | 9,720,055,154 | 44 B | 5,352 B | 0.758:0.242 | 0.2421 |
+| **without cluster37** | 482.3 GiB | 568.5 GiB | **626.6 GiB** | 58.1 GiB | 9.3% | 1,769,863,937 | 7,804,970,508 | 35 B | 380 B | 0.773:0.227 | 0.2268 |
+
+**Keys add 97.0 GiB, only 0.8% of the total, because cluster37's 10.8 TiB
+swamps it.** Without cluster37 they are 58.1 GiB of 626.6 GiB, **9.3%**. Where
+keys are long and values short they are a large share of every object:
+cluster19 29.9%, cluster3 14.8%, cluster23 13.2%, cluster26 11.9%, cluster45
+7.6%. On the other seven they are 1% or less.
+
+**On some clusters the conversion rules move the working set more than the
+keys do.** cluster37's values grow 66.9x, from 165.4 GiB to 10.8 TiB, because
+its distinct objects grow from 39.0 million to 583.6 million: 60.4% of its gets
+returned size 0, and every one of them now carries its key's maximum size.
+cluster19 (2.10x values, 2.11x objects), cluster45 (1.68x, 1.69x) and
+cluster50 (1.76x, 1.60x) also grow mostly by objects. cluster8 (3.04x) and
+cluster49 (2.16x) grow with almost the same objects, because their maximum
+sizes are well above their first sizes. cluster23 and cluster35 do not change.
+
+Object sizes in bytes, key + value, weighted as in
+[Object-size distribution](#object-size-distribution):
+
+| cluster | | p1 | p25 | p50 | p75 | p90 | p95 | p99 | p99.9 |
+|---|---|---|---|---|---|---|---|---|---|
+| cluster37 | access | 289 | 886 | 2,199 | 6,966 | 28,981 | 61,419 | 75,749 | 113,030 |
+|  | object | 305 | 1,349 | 12,758 | 25,681 | 65,361 | 71,683 | 79,147 | 94,460 |
+| cluster23 | access | 39 | 138 | 161 | 210 | 389 | 624 | 1,004 | 1,980 |
+|  | object | 68 | 161 | 163 | 253 | 553 | 665 | 1,116 | 2,398 |
+| cluster50 | access | 2,226 | 71,841 | 76,740 | 111,100 | 112,704 | 113,610 | 118,083 | 137,856 |
+|  | object | 403 | 37,064 | 71,484 | 109,314 | 111,222 | 112,224 | 114,192 | 125,375 |
+| cluster35 | access | 62 | 383 | 1,086 | 3,859 | 5,109 | 5,229 | 5,410 | 5,621 |
+|  | object | 61 | 337 | 1,004 | 3,603 | 5,097 | 5,222 | 5,407 | 5,622 |
+| cluster19 | access | 89 | 136 | 151 | 166 | 176 | 181 | 190 | 196 |
+|  | object | 88 | 130 | 143 | 156 | 168 | 174 | 183 | 191 |
+| cluster53 | access | 29 | 189 | 6,774 | 17,278 | 31,137 | 36,508 | 39,775 | 45,021 |
+|  | object | 27 | 29 | 118 | 5,101 | 26,443 | 31,896 | 36,672 | 39,685 |
+| cluster26 | access | 77 | 257 | 340 | 658 | 2,463 | 4,812 | 15,576 | 123,831 |
+|  | object | 77 | 260 | 340 | 622 | 1,682 | 3,396 | 12,560 | 44,956 |
+| cluster49 | access | 219 | 17,510 | 40,464 | 55,239 | 58,705 | 59,458 | 60,500 | 61,160 |
+|  | object | 71 | 807 | 3,519 | 13,889 | 35,434 | 52,675 | 59,192 | 60,686 |
+| cluster7 | access | 14 | 1,990 | 2,226 | 2,475 | 3,669 | 4,220 | 5,157 | 6,129 |
+|  | object | 23 | 1,955 | 2,111 | 2,211 | 2,351 | 2,446 | 2,666 | 3,652 |
+| cluster45 | access | 87 | 115 | 131 | 135 | 138 | 156 | 225 | 456 |
+|  | object | 89 | 127 | 132 | 136 | 138 | 156 | 218 | 504 |
+| cluster8 | access | 5,082 | 16,911 | 27,872 | 46,936 | 79,940 | 96,369 | 140,062 | 331,308 |
+|  | object | 375 | 3,410 | 8,033 | 17,013 | 30,746 | 43,381 | 86,926 | 142,193 |
+| cluster3 | access | 74 | 84 | 105 | 135 | 211 | 304 | 843 | 3,699 |
+|  | object | 35 | 76 | 84 | 122 | 189 | 268 | 767 | 3,479 |
+
+Reproduce with `python3 results/twitter_v2_key_value.py ~/traces/twitter`, run
+from the repository root on the machine that holds the converted traces.
+
 ## Definition
 
 A read-through cache writes an object exactly **once**, on the get that misses.
@@ -105,8 +198,10 @@ than count: 375,949,779 distinct objects averaging 1,501 B.
 ## Per-cluster
 
 **replayed records** is the count the benchmark actually sees: gets with a
-non-zero size, after both filters. It is exactly the record count of the `.bin`
-trace file (file size / 25). **trace ops** is every operation in the source
+non-zero size, after both filters. It is exactly the record count of a `.bin`
+trace built with these rules (file size / 25); the converted traces the benchmark
+now replays keep zero-size gets and `gets`, so their counts, in the section
+above, are larger. **trace ops** is every operation in the source
 CSV, before filtering. The two can differ enormously -- cluster10 has
 139,150,615 trace ops but only 57,829 replayed records, because 99.9% of its
 gets return size 0 and its remaining traffic is sets.

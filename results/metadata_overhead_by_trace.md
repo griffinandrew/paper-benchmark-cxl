@@ -26,6 +26,63 @@ Mean object size across these 53 clusters spans **8 B to 60,095 B**, four
 orders of magnitude. That range, not the policy, is what decides whether
 metadata matters.
 
+## With real keys: the 12 converted clusters (2026-09-24)
+
+The 12 clusters the benchmark replays now come from converted traces that carry
+each request's real key, so for them the working set counts the keys as data --
+the second caveat below, resolved for these twelve. This is the same arithmetic
+as the rest of this document with the data side replaced: WSS is key + value
+bytes, and the distinct counts are the converted traces', whose rules differ
+from the raw-trace table's (`twitter_trace_working_sets.md`, "Key + value: the
+12 converted clusters"). Per-object metadata is the model below, unchanged --
+200 B under LRU, 172 B under LRU-compact -- so every difference from **was**
+comes from the data. That model was built for u64 keys, so it leaves out
+anything a String key adds to the per-object structures.
+
+| cluster | WSS, key + value | of which keys | distinct | mean object | LRU meta | meta/WSS | was (values, first size) | compact meta | meta/WSS | saved |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| cluster3 | 762.0 MiB | 112.5 MiB | 6,239,718 | 128 B | 1.2 GiB | **156%** | 175% | 1023.5 MiB | 134% | 166.6 MiB |
+| cluster45 | 5.3 GiB | 412.7 MiB | 43,279,039 | 131 B | 8.1 GiB | **153%** | 164% | 6.9 GiB | 131% | 1.1 GiB |
+| cluster19 | 38.9 GiB | 11.6 GiB | 295,517,850 | 141 B | 55.0 GiB | **142%** | 201% | 47.3 GiB | 122% | 7.7 GiB |
+| cluster23 | 328.9 GiB | 43.6 GiB | 1,360,987,963 | 259 B | 253.5 GiB | **77%** | 89% | 218.0 GiB | 66% | 35.5 GiB |
+| cluster26 | 12.2 GiB | 1.5 GiB | 12,211,000 | 1,074 B | 2.3 GiB | **19%** | 20% | 2.0 GiB | 16% | 326.1 MiB |
+| cluster35 | 72.7 GiB | 739.9 MiB | 40,835,282 | 1,912 B | 7.6 GiB | **10%** | 11% | 6.5 GiB | 9% | 1.1 GiB |
+| cluster7 | 8.7 GiB | 74.8 MiB | 4,467,941 | 2,083 B | 852.2 MiB | **10%** | 10% | 732.9 MiB | 8% | 119.3 MiB |
+| cluster53 | 14.1 GiB | 80.8 MiB | 2,825,288 | 5,368 B | 538.9 MiB | **4%** | 2% | 463.4 MiB | 3% | 75.4 MiB |
+| cluster49 | 11.3 GiB | 46.8 MiB | 1,115,894 | 10,871 B | 212.8 MiB | **2%** | 4% | 183.0 MiB | 2% | 29.8 MiB |
+| cluster8 | 3.4 GiB | 5.9 MiB | 265,926 | 13,531 B | 50.7 MiB | **1%** | 4% | 43.6 MiB | 1% | 7.1 MiB |
+| cluster37 | 10.8 TiB | 38.9 GiB | 583,626,220 | 20,430 B | 108.7 GiB | **1%** | 4% | 93.5 GiB | 1% | 15.2 GiB |
+| cluster50 | 130.4 GiB | 37.3 MiB | 2,118,036 | 66,107 B | 404.0 MiB | **0%** | 0% | 347.4 MiB | 0% | 56.6 MiB |
+
+| | 12 clusters | without cluster37 |
+|---|--:|--:|
+| WSS, key + value | 11.5 TiB | 626.6 GiB |
+| of which keys | 97.0 GiB (0.8%) | 58.1 GiB (9.3%) |
+| Distinct objects | 2,353,490,157 | 1,769,863,937 |
+| Mean object | 5,352 B | 380 B |
+| Metadata, LRU | 438.4 GiB (4%) | 329.7 GiB (53%) |
+| Metadata, LRU-compact | 377.0 GiB (3%) | 283.5 GiB (45%) |
+| Metadata, LFU | 499.7 GiB (4%) | 375.8 GiB (60%) |
+| Metadata, LFU-compact | 385.8 GiB (3%) | 290.1 GiB (46%) |
+| Floor (144 B/object) | 315.6 GiB (3%) | 237.4 GiB (38%) |
+| Saving, LRU -> compact | 61.4 GiB | 46.2 GiB |
+| Saving, LFU -> compact | 114.0 GiB | 85.7 GiB |
+| LRU meta/WSS, was (values, first size) | 47% of 647.7 GiB | 61% of 482.3 GiB |
+
+**Counting the keys lowers the burden but moves no cluster across a line.** The
+three metadata-bound clusters stay metadata-bound: cluster19 201% -> 142%,
+cluster3 175% -> 156%, cluster45 164% -> 153%. With its 42 B keys counted,
+cluster19's mean object is 141 B, and 200 B of bookkeeping still outweighs it.
+cluster23 falls from 89% to 77%, and the five object-bound clusters stay under
+5%.
+
+**Any twelve-cluster total is cluster37's.** Its converted working set is
+10.8 TiB of the twelve's 11.5 TiB (the other document says why), which pulls
+the twelve-cluster ratio down to 4%. Without it, the other eleven go from 61%
+to 53%.
+
+Reproduce with `python3 results/twitter_v2_key_value.py ~/traces/twitter`.
+
 ## Findings
 
 **1. The distribution is bimodal, not centred.** 28 clusters (53%) are
@@ -258,7 +315,8 @@ Twitter keys are ~40–50 B, and the binary traces do not carry `key_size` at al
 (the record stores a u64 hash — see the trace-format note in
 `eviction_stacks_in_cxl.md`). So the true per-object cost is higher than every
 figure here, and the *understatement is worst exactly where it hurts*: on an
-8 B-object cluster a 40 B key is five times the payload.
+8 B-object cluster a 40 B key is five times the payload. For the 12 converted clusters
+the keys are now counted: see the section at the top.
 
 *Mean object size hides distribution.* These use `WSS / distinct`, but several
 clusters are heavily skewed — cluster13's median object is 123 B against a
@@ -287,6 +345,9 @@ larger target, and it is not an eviction-policy problem.
 ```
 python3 /home/griff/cv2/sweep/all54.py    # writes /tmp/all54.md
 ```
+
+The section at the top: `python3 results/twitter_v2_key_value.py ~/traces/twitter`,
+run from the repository root on the machine that holds the converted traces.
 
 Reads `src/object/overhead.rs` for the per-policy terms and
 `results/twitter_trace_working_sets.md` for WSS and distinct counts. cluster21
