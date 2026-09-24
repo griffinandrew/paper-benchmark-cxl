@@ -434,17 +434,16 @@ fn get_trace_timespan<P>(path: P) -> io::Result<u64>
 where
     P: AsRef<Path>,
 {
-    let mut reader = BinaryReader::<Access>::from_path(path)?;
-    let first_access = reader.read_chunk()?;
+    // A v2 record has no fixed size to seek back by, so its header keeps the
+    // first and last timestamps; `trace_info` reads a v1 file's from its first
+    // and last records, as this used to.
+    let info = trace_source::trace_info(path)?;
 
-    reader.seek(SeekFrom::End(-(Access::chunk_size() as i64)))?;
-    let last_access = reader.read_chunk()?;
-
-    if last_access.timestamp < first_access.timestamp {
+    if info.last_ts < info.first_ts {
         panic!("Invalid timestamp order.");
     }
 
-    Ok(last_access.timestamp - first_access.timestamp)
+    Ok(info.last_ts - info.first_ts)
 }
 
 
@@ -480,7 +479,7 @@ mod trace_source;
 
 use std::{
     thread,
-    io::{self, Seek, SeekFrom, BufRead, Write},
+    io::{self, BufRead, Write},
     path::{Path, PathBuf},
     time::Duration,
     sync::Arc,
@@ -492,10 +491,7 @@ use crossbeam_channel::bounded;
 
 use kwik::{
     fmt,
-    file::{
-        FileReader,
-        binary::{BinaryReader, SizedChunk},
-    },
+    file::binary::SizedChunk,
     progress::{Progress, Tag},
 };
 
@@ -802,9 +798,10 @@ fn main() {
     // stands in. Both are then capped by `--trace-limit`. Zero means "no
     // idea", and the buffers fall back to growth-by-doubling.
     let expected_total_accesses: usize = match &trace_source {
-        Some(TraceSource::Path(path)) => BinaryReader::<Access>::from_path(path)
-            .ok()
-            .map(|reader| reader.size() / Access::chunk_size() as u64)
+        // Either format: a v2 file's header carries the count, a v1 file's
+        // size divides into 25-byte records.
+        Some(TraceSource::Path(path)) => trace_source::trace_info(path)
+            .map(|info| info.records)
             .unwrap_or(0) as usize,
         Some(_) => args.trace_records.unwrap_or(0) as usize,
         None => 0,
@@ -1077,17 +1074,16 @@ fn get_trace_timespan<P>(path: P) -> io::Result<u64>
 where
     P: AsRef<Path>,
 {
-    let mut reader = BinaryReader::<Access>::from_path(path)?;
-    let first_access = reader.read_chunk()?;
+    // A v2 record has no fixed size to seek back by, so its header keeps the
+    // first and last timestamps; `trace_info` reads a v1 file's from its first
+    // and last records, as this used to.
+    let info = trace_source::trace_info(path)?;
 
-    reader.seek(SeekFrom::End(-(Access::chunk_size() as i64)))?;
-    let last_access = reader.read_chunk()?;
-
-    if last_access.timestamp < first_access.timestamp {
+    if info.last_ts < info.first_ts {
         panic!("Invalid timestamp order.");
     }
 
-    Ok(last_access.timestamp - first_access.timestamp)
+    Ok(info.last_ts - info.first_ts)
 }
 
 

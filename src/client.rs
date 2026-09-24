@@ -107,7 +107,7 @@ impl BenchmarkClient {
 			Command::Get => {
 				let start_time = Instant::now();
 
-				match self.client.get(access.key) {
+				match self.client.get(&access.key) {
 					Ok(value) => {
 						self.stats.store_get_time(start_time);
 
@@ -149,7 +149,7 @@ impl BenchmarkClient {
 
 		let get_start_time = Instant::now();
 
-		match self.client.get(access.key) {
+		match self.client.get(&access.key) {
 			Ok(value) => {
 				self.stats.store_get_time(get_start_time);
 
@@ -362,7 +362,7 @@ impl BenchmarkClient {
             Command::Get => {
                 let start_time = Instant::now();
 
-                match self.client.get(access.key) {
+                match self.client.get(&access.key) {
                     Ok(Some(value)) => {
                         self.stats.store_get_time(start_time);
 
@@ -420,7 +420,7 @@ impl BenchmarkClient {
         // difference between the two modes IS the allocation term.
         if use_get_into() {
             let get_start_time = Instant::now();
-            let hit = GET_BUF.with(|b| self.client.get_into(access.key, &mut b.borrow_mut()))?;
+            let hit = GET_BUF.with(|b| self.client.get_into(&access.key, &mut b.borrow_mut()))?;
 
             if hit {
                 self.stats.store_get_time(get_start_time);
@@ -453,7 +453,7 @@ impl BenchmarkClient {
 
         let get_start_time = Instant::now();
 
-        match self.client.get(access.key) {
+        match self.client.get(&access.key) {
             Ok(Some(value)) => {
                 self.stats.store_get_time(get_start_time);
 

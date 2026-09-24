@@ -25,7 +25,14 @@ pub struct Access {
 	pub timestamp: u64,
 	pub command: Command,
 
-	pub key: u64,
+	/// The request's key. A v2 trace carries each request's real (anonymized)
+	/// key bytes, so this is the key the production cache saw, at its real
+	/// length. A v1 record carries only a u64, which is rendered in decimal --
+	/// what upstream paper-benchmark sent as the key (`.to_string()`).
+	///
+	/// Built once, when the record is decoded, so the timed GET path only
+	/// borrows it; a miss then moves it into the cache with no further copy.
+	pub key: String,
 
 	/// The object's payload, synthesized locally -- the trace carries only a
 	/// `value_size`, never the bytes (see `trace_source`'s module doc).
@@ -111,11 +118,16 @@ impl ReadChunk for Access {
 		let command_byte = rdr.read_u8()?;
 		let command = Command::from_byte(command_byte)?;
 
-		// The record's key IS a u64. It used to be .to_string()'d here and
-		// parse::<u64>()'d back inside the timed GET path; the String's heap
-		// read there was allocator-placement-sensitive and manufactured a
-		// ~150-200 ns per-op difference between builds. See the findings doc.
-		let key = rdr.read_u64::<LittleEndian>()?;
+		// A v1 record's key is a u64 standing in for the real key, which the
+		// v1 format dropped. It is rendered in decimal, as upstream did, so
+		// every backend stores one key type whatever the trace format.
+		//
+		// Measure before comparing builds: this String used to be parse()d
+		// back to a u64 inside the timed GET path, and that heap read was
+		// allocator-placement-sensitive enough to manufacture a ~150-200 ns
+		// per-op difference between builds (see the findings doc). The key
+		// is now only hashed there, but it is still a heap read.
+		let key = rdr.read_u64::<LittleEndian>()?.to_string();
 
 		let value_size = rdr.read_u32::<LittleEndian>()?;
 
@@ -162,7 +174,11 @@ impl ReadChunk for Access {
 
 impl WriteChunk for Access {
 	fn as_chunk(&self, buf: &mut Vec<u8>) -> io::Result<()> {
-		let key = self.key;
+		// v1 has room for a u64 key only, so only a decimal key round-trips.
+		let key: u64 = self.key.parse().map_err(|_| io::Error::new(
+			io::ErrorKind::InvalidInput,
+			"a v1 record can only hold a decimal u64 key",
+		))?;
 
 		let size = self.value.len() as u32;
 
@@ -173,6 +189,93 @@ impl WriteChunk for Access {
 		buf.extend_from_slice(&self.ttl.unwrap_or(0).to_le_bytes());
 
 		Ok(())
+	}
+}
+
+/// v2 trace files: a 64-byte header, then variable-length records
+/// `u64 ts | u8 cmd | u8 key_len | u32 value_size | u32 ttl | key bytes`.
+/// `traces/twitter/tools-twitter2paper` defines the layout (see its module
+/// doc); these constants and `V2Header` must stay in step with it.
+pub const V2_MAGIC: &[u8; 8] = b"PBTRACE2";
+
+/// Byte 8 of a v2 file. It sits where a v1 record keeps its command byte and
+/// is not a valid command, so a v1-only reader stops on it instead of
+/// replaying the header as a record.
+pub const V2_NOT_A_RECORD: u8 = 0xFF;
+pub const V2_VERSION: u8 = 2;
+pub const V2_HEADER_LEN: usize = 64;
+
+/// The fixed part of a v2 record, before its key bytes.
+pub const V2_FIXED_LEN: usize = 18;
+
+pub struct V2Header {
+	pub records: u64,
+	pub first_ts: u64,
+	pub last_ts: u64,
+	pub key_bytes: u64,
+	pub body_bytes: u64,
+}
+
+impl V2Header {
+	/// Whether a file or stream that begins with `prefix` is a v2 trace.
+	pub fn is_v2(prefix: &[u8]) -> bool {
+		prefix.len() > 8 && &prefix[..8] == V2_MAGIC && prefix[8] == V2_NOT_A_RECORD
+	}
+
+	pub fn decode(h: &[u8; V2_HEADER_LEN]) -> io::Result<Self> {
+		let invalid = |msg: String| io::Error::new(io::ErrorKind::InvalidData, msg);
+
+		if !Self::is_v2(h) {
+			return Err(invalid("not a v2 trace: bad magic".to_string()));
+		}
+
+		if h[9] != V2_VERSION {
+			return Err(invalid(format!("unsupported trace version {}", h[9])));
+		}
+
+		let header_len = u16::from_le_bytes([h[10], h[11]]) as usize;
+
+		if header_len != V2_HEADER_LEN {
+			return Err(invalid(format!("unexpected v2 header length {header_len}")));
+		}
+
+		let u64_at = |at: usize| u64::from_le_bytes(h[at..at + 8].try_into().unwrap());
+
+		Ok(V2Header {
+			records: u64_at(16),
+			first_ts: u64_at(24),
+			last_ts: u64_at(32),
+			key_bytes: u64_at(40),
+			body_bytes: u64_at(48),
+		})
+	}
+}
+
+impl Access {
+	/// Builds an access from one v2 record: its fixed part and its key bytes.
+	pub fn from_v2(fixed: &[u8; V2_FIXED_LEN], key: Vec<u8>) -> io::Result<Self> {
+		let timestamp = u64::from_le_bytes(fixed[0..8].try_into().unwrap());
+		let command = Command::from_byte(fixed[8])?;
+		let value_size = u32::from_le_bytes(fixed[10..14].try_into().unwrap());
+		let ttl = u32::from_le_bytes(fixed[14..18].try_into().unwrap());
+
+		// The converter only writes printable-ASCII keys, so this never fails
+		// on a good trace; a failure means a corrupt or misaligned record.
+		let key = String::from_utf8(key).map_err(|_| io::Error::new(
+			io::ErrorKind::InvalidData,
+			"v2 record key is not UTF-8",
+		))?;
+
+		Ok(Access {
+			timestamp,
+			command,
+			key,
+			value: zero_value(value_size as usize),
+			ttl: match ttl {
+				0 => None,
+				ttl => Some(ttl),
+			},
+		})
 	}
 }
 
@@ -217,7 +320,7 @@ mod layout_tests {
 		let access = Access {
 			timestamp: 0x0807_0605_0403_0201,
 			command: Command::Set,
-			key: 0x100F_0E0D_0C0B_0A09,
+			key: 0x100F_0E0D_0C0B_0A09u64.to_string(),
 			value: Cow::Owned(vec![0u8; 0x1234]),
 			ttl: Some(0x1716_1514),
 		};
@@ -238,7 +341,7 @@ mod layout_tests {
 		let access = Access {
 			timestamp: 12345,
 			command: Command::Get,
-			key: 0xDEAD_BEEF_1234_5678,
+			key: 0xDEAD_BEEF_1234_5678u64.to_string(),
 			value: Cow::Owned(vec![0u8; 4096]),
 			ttl: Some(900),
 		};
@@ -318,5 +421,81 @@ mod shared_value_tests {
 		assert!(matches!(value, Cow::Owned(_)), "should not have borrowed");
 		assert_eq!(value.len(), n);
 		assert!(value.iter().all(|&b| b == 0));
+	}
+}
+
+/// The v2 record and header decoding, against bytes laid out by hand exactly
+/// as `tools-twitter2paper` writes them.
+#[cfg(test)]
+mod v2_tests {
+	use super::*;
+
+	fn header(records: u64, first: u64, last: u64, key_bytes: u64, body: u64) -> [u8; V2_HEADER_LEN] {
+		let mut h = [0u8; V2_HEADER_LEN];
+		h[0..8].copy_from_slice(V2_MAGIC);
+		h[8] = V2_NOT_A_RECORD;
+		h[9] = V2_VERSION;
+		h[10..12].copy_from_slice(&(V2_HEADER_LEN as u16).to_le_bytes());
+		h[16..24].copy_from_slice(&records.to_le_bytes());
+		h[24..32].copy_from_slice(&first.to_le_bytes());
+		h[32..40].copy_from_slice(&last.to_le_bytes());
+		h[40..48].copy_from_slice(&key_bytes.to_le_bytes());
+		h[48..56].copy_from_slice(&body.to_le_bytes());
+		h
+	}
+
+	#[test]
+	fn a_header_decodes_field_by_field() {
+		let h = V2Header::decode(&header(3, 1000, 5000, 42, 96)).unwrap();
+
+		assert_eq!((h.records, h.first_ts, h.last_ts, h.key_bytes, h.body_bytes), (3, 1000, 5000, 42, 96));
+	}
+
+	#[test]
+	fn a_v1_record_is_not_mistaken_for_a_v2_header() {
+		let mut v1 = vec![0u8; 25];
+		v1[0..8].copy_from_slice(V2_MAGIC); // even a timestamp that spells the magic...
+		v1[8] = 1; // ...is a v1 record, because byte 8 is a valid command
+
+		assert!(!V2Header::is_v2(&v1));
+		assert!(V2Header::is_v2(&header(0, 0, 0, 0, 0)));
+	}
+
+	#[test]
+	fn a_wrong_version_is_rejected() {
+		let mut h = header(0, 0, 0, 0, 0);
+		h[9] = 3;
+
+		assert!(V2Header::decode(&h).is_err());
+	}
+
+	#[test]
+	fn a_record_carries_its_real_key_bytes() {
+		let key = b"Y~S288lhSR8~88Syh688S6C28UUR6U6~hSh6hhylh~l"; // 43 B, cluster19's second row
+		let mut fixed = [0u8; V2_FIXED_LEN];
+		fixed[0..8].copy_from_slice(&1234u64.to_le_bytes());
+		fixed[8] = 0;
+		fixed[9] = key.len() as u8;
+		fixed[10..14].copy_from_slice(&85u32.to_le_bytes());
+		fixed[14..18].copy_from_slice(&27_397u32.to_le_bytes());
+
+		let access = Access::from_v2(&fixed, key.to_vec()).unwrap();
+
+		assert_eq!(access.timestamp, 1234);
+		assert!(access.command == Command::Get);
+		assert_eq!(access.key.as_bytes(), key);
+		assert_eq!(access.key.len(), 43, "the key keeps its real length");
+		assert_eq!(access.value.len(), 85);
+		assert_eq!(access.ttl, Some(27_397));
+	}
+
+	#[test]
+	fn a_bad_command_byte_or_non_utf8_key_is_an_error() {
+		let mut fixed = [0u8; V2_FIXED_LEN];
+		fixed[8] = V2_NOT_A_RECORD;
+		assert!(Access::from_v2(&fixed, b"k".to_vec()).is_err());
+
+		fixed[8] = 0;
+		assert!(Access::from_v2(&fixed, vec![0xFF, 0xFE]).is_err());
 	}
 }

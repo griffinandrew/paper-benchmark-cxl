@@ -24,8 +24,9 @@
 //! property of what the code happens to reference.
 //!
 //! It shares `access.rs` and `trace_source.rs` with the in-process benchmark by
-//! `#[path]` rather than by copy: the trace record format is 25 bytes and a
-//! second decoder that drifted would be worse than the coupling.
+//! `#[path]` rather than by copy: there are two trace record formats (25-byte
+//! v1 records and v2 records carrying the real key bytes), and a second
+//! decoder that drifted would be worse than the coupling.
 //!
 //! # What it measures, and what it does not
 //!
@@ -161,11 +162,9 @@ impl ServerClient {
 
 	/// Returns whether the key was present. The value is read and discarded --
 	/// read, not skipped, because a deployed client pays for that copy.
-	fn get(&mut self, key: u64) -> io::Result<bool> {
-		let mut buf = itoa_u64(key);
-
+	fn get(&mut self, key: &str) -> io::Result<bool> {
 		self.writer.write_all(&[command::GET])?;
-		self.write_buf(buf.as_bytes_mut())?;
+		self.write_buf(key.as_bytes())?;
 		self.writer.flush()?;
 
 		if !self.read_ok()? {
@@ -178,11 +177,9 @@ impl ServerClient {
 		Ok(true)
 	}
 
-	fn set(&mut self, key: u64, value: &[u8], ttl: Option<u32>) -> io::Result<bool> {
-		let mut buf = itoa_u64(key);
-
+	fn set(&mut self, key: &str, value: &[u8], ttl: Option<u32>) -> io::Result<bool> {
 		self.writer.write_all(&[command::SET])?;
-		self.write_buf(buf.as_bytes_mut())?;
+		self.write_buf(key.as_bytes())?;
 		self.write_buf(value)?;
 		self.writer.write_all(&ttl.unwrap_or(0).to_le_bytes())?;
 		self.writer.flush()?;
@@ -209,36 +206,10 @@ impl ServerClient {
 	}
 }
 
-/// The wire carries keys as strings. Formatting one per request through
-/// `format!` would allocate on the timed path and measure the allocator rather
-/// than the cache, so this writes the digits into a fixed stack buffer.
-struct KeyBuf {
-	bytes: [u8; 20],
-	len: usize,
-}
-
-impl KeyBuf {
-	fn as_bytes_mut(&mut self) -> &[u8] {
-		&self.bytes[20 - self.len..]
-	}
-}
-
-fn itoa_u64(mut value: u64) -> KeyBuf {
-	let mut bytes = [0u8; 20];
-	let mut len = 0;
-
-	loop {
-		len += 1;
-		bytes[20 - len] = b'0' + (value % 10) as u8;
-		value /= 10;
-
-		if value == 0 {
-			break;
-		}
-	}
-
-	KeyBuf { bytes, len }
-}
+/// The wire carries keys as strings. Each record's key is already a `String`,
+/// decoded off the timed path when the record was read (see `Access::key`), so
+/// a request writes its bytes straight from there: nothing is formatted or
+/// allocated between the clock reads.
 
 // ---- latency ------------------------------------------------------------
 
@@ -389,7 +360,7 @@ fn main() {
 		match access.command {
 			Command::Get => {
 				let t0 = Instant::now();
-				let hit = client.get(access.key)?;
+				let hit = client.get(&access.key)?;
 				let nanos = t0.elapsed().as_nanos() as u64;
 
 				match hit {
@@ -405,7 +376,7 @@ fn main() {
 						// application would have done. Timed as a SET.
 						if args.read_through {
 							let t1 = Instant::now();
-							client.set(access.key, &access.value, access.ttl)?;
+							client.set(&access.key, &access.value, access.ttl)?;
 							sets.record(t1.elapsed().as_nanos() as u64);
 						}
 					},
@@ -414,7 +385,7 @@ fn main() {
 
 			Command::Set => {
 				let t0 = Instant::now();
-				client.set(access.key, &access.value, access.ttl)?;
+				client.set(&access.key, &access.value, access.ttl)?;
 				sets.record(t0.elapsed().as_nanos() as u64);
 			},
 		}

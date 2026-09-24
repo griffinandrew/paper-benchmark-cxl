@@ -49,9 +49,19 @@
 //! - **`--native-time`**, which reads the first and last records to compute
 //!   the trace timespan. Rejected up front rather than half-working.
 
-use std::io::{self, Read, BufReader};
+//!
+//! ## Two record formats
+//!
+//! A v1 trace is bare 25-byte records whose key is a u64. A v2 trace (the
+//! Twitter set's format since the real keys were restored) starts with a
+//! 64-byte header and carries each request's real key bytes, so its records
+//! are `18 + key_len` bytes. Every source detects which it has from the first
+//! bytes -- a v2 header's byte 8 is 0xFF, never a valid v1 command byte -- and
+//! decodes accordingly; nothing on the command line changes.
+use std::fs::File;
+use std::io::{self, Read, BufReader, Cursor, Seek, SeekFrom};
 use std::net::{TcpStream, TcpListener};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::thread;
 
 use crossbeam_channel::{bounded, Receiver};
@@ -61,7 +71,12 @@ use kwik::file::{
     binary::{BinaryReader, SizedChunk, ReadChunk},
 };
 
-use crate::access::Access;
+use crate::access::{Access, V2Header, V2_FIXED_LEN, V2_HEADER_LEN};
+
+/// Read-ahead for a v2 file. The v1 file path gets the same from
+/// `BinaryReader`; a page-cache read never stalls the way a socket does, so
+/// neither needs the prefetch thread.
+const FILE_BUFFER_BYTES: usize = 1 << 20;
 
 /// Bytes buffered ahead of the decoder. Large enough that a socket read
 /// amortizes over ~2600 records rather than costing a syscall each.
@@ -73,8 +88,10 @@ const STREAM_BUFFER_BYTES: usize = 256 * 1024;
 /// without the replay loop ever noticing.
 ///
 /// Sized in records rather than bytes because that is the unit that matters:
-/// what must not happen is the feed loop running dry. 256K records is ~6 MB
-/// of `Access` structs, negligible next to a multi-GB cache.
+/// what must not happen is the feed loop running dry. An `Access` is ~72 B
+/// plus its key's heap bytes (~40 B for the Twitter set), so 256K records is
+/// ~30 MB -- still small next to a multi-GB cache, but it is node-0 memory in
+/// an in-process run, so it shows in per-node residency.
 const PREFETCH_RECORDS: usize = 256 * 1024;
 
 /// CRC-32 (IEEE, the zlib/gzip polynomial) over every trace byte received.
@@ -173,9 +190,22 @@ impl TraceSource {
     ) -> io::Result<(Box<dyn Iterator<Item = Access>>, Option<u64>)> {
         let (iter, known): (Box<dyn Iterator<Item = Access>>, Option<u64>) = match self {
             TraceSource::Path(path) => {
-                let reader = BinaryReader::<Access>::from_path(path)?;
-                let count = reader.size() / Access::chunk_size() as u64;
-                (Box::new(reader.into_iter()), Some(count))
+                let info = trace_info(path)?;
+
+                match info.format {
+                    TraceFormat::V1 => {
+                        let reader = BinaryReader::<Access>::from_path(path)?;
+                        (Box::new(reader.into_iter()), Some(info.records))
+                    },
+
+                    TraceFormat::V2 => {
+                        let mut reader = BufReader::with_capacity(FILE_BUFFER_BYTES, File::open(path)?);
+                        let mut header = [0u8; V2_HEADER_LEN];
+                        reader.read_exact(&mut header)?; // `trace_info` already checked it
+
+                        (Box::new(V2Iter::new(reader, &header, Some(info.records))), Some(info.records))
+                    },
+                }
             },
 
             // Both streaming variants below hand their decoder to
@@ -198,7 +228,7 @@ impl TraceSource {
                 // difference anyway (locking stdin left uniform_baseline at
                 // 0.601-0.602, unchanged), and with the read now on its own
                 // thread that cost is off the replay path entirely.
-                prefetch(ChunkIter::new(BufReader::with_capacity(
+                prefetch(StreamDecoder::new(BufReader::with_capacity(
                     STREAM_BUFFER_BYTES,
                     io::stdin(),
                 ))),
@@ -212,7 +242,7 @@ impl TraceSource {
                 // stalling at the end of the trace.
                 let _ = stream.set_nodelay(true);
                 (
-                    prefetch(ChunkIter::new(BufReader::with_capacity(
+                    prefetch(StreamDecoder::new(BufReader::with_capacity(
                         STREAM_BUFFER_BYTES,
                         stream,
                     ))),
@@ -229,7 +259,7 @@ impl TraceSource {
                 println!("Trace sender connected from {peer}");
 
                 (
-                    prefetch(ChunkIter::new(BufReader::with_capacity(
+                    prefetch(StreamDecoder::new(BufReader::with_capacity(
                         STREAM_BUFFER_BYTES,
                         stream,
                     ))),
@@ -394,4 +424,262 @@ where
     });
 
     Box::new(rx.into_iter())
+}
+
+/// Which record format a trace holds. See the module doc.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum TraceFormat {
+    V1,
+    V2,
+}
+
+/// What a trace file says about itself without being read through: its
+/// format, record count, and first and last timestamps. A v2 file keeps these
+/// in its header; a v1 file's count comes from its size, and its timestamps
+/// from its first and last 25-byte records.
+pub struct TraceInfo {
+    pub format: TraceFormat,
+    pub records: u64,
+    pub first_ts: u64,
+    pub last_ts: u64,
+}
+
+pub fn trace_info<P: AsRef<Path>>(path: P) -> io::Result<TraceInfo> {
+    let mut file = File::open(path.as_ref())?;
+    let size = file.metadata()?.len();
+
+    let mut prefix = [0u8; V2_HEADER_LEN];
+    let got = read_up_to(&mut file, &mut prefix)?;
+
+    if V2Header::is_v2(&prefix[..got]) {
+        if got < V2_HEADER_LEN {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "v2 trace is shorter than its header"));
+        }
+
+        let header = V2Header::decode(&prefix)?;
+        let expected = V2_HEADER_LEN as u64 + header.body_bytes;
+
+        // A header whose counts disagree with the file is a conversion that
+        // died or is still running (the converter writes the header last).
+        if size != expected {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, format!(
+                "v2 trace is {size} bytes but its header describes {expected} -- truncated, or still being written?",
+            )));
+        }
+
+        return Ok(TraceInfo {
+            format: TraceFormat::V2,
+            records: header.records,
+            first_ts: header.first_ts,
+            last_ts: header.last_ts,
+        });
+    }
+
+    let record = Access::chunk_size() as u64;
+    let records = size / record;
+
+    let mut ts_at = |index: u64| -> io::Result<u64> {
+        let mut ts = [0u8; 8];
+        file.seek(SeekFrom::Start(index * record))?;
+        file.read_exact(&mut ts)?;
+        Ok(u64::from_le_bytes(ts))
+    };
+
+    let (first_ts, last_ts) = if records == 0 {
+        (0, 0)
+    } else {
+        (ts_at(0)?, ts_at(records - 1)?)
+    };
+
+    Ok(TraceInfo { format: TraceFormat::V1, records, first_ts, last_ts })
+}
+
+/// Reads until `buf` is full or the stream ends, and returns how many bytes
+/// arrived. Unlike `read_exact`, a short stream is not an error: that is how
+/// an empty or tiny v1 trace looks before its first record is decoded.
+fn read_up_to<R: Read>(reader: &mut R, buf: &mut [u8]) -> io::Result<usize> {
+    let mut got = 0;
+
+    while got < buf.len() {
+        match reader.read(&mut buf[got..]) {
+            Ok(0) => break,
+            Ok(n) => got += n,
+            Err(err) if err.kind() == io::ErrorKind::Interrupted => {},
+            Err(err) => return Err(err),
+        }
+    }
+
+    Ok(got)
+}
+
+/// Decodes a stream that may hold either format, deciding which from its first
+/// bytes. The decision is made on the first `next()`, so the blocking read it
+/// needs happens on the prefetch thread like every other read of the stream.
+enum StreamDecoder<R: Read> {
+    Undetected(Option<R>),
+    V1(ChunkIter<io::Chain<Cursor<Vec<u8>>, R>>),
+    V2(V2Iter<R>),
+    Done,
+}
+
+impl<R: Read> StreamDecoder<R> {
+    fn new(reader: R) -> Self {
+        StreamDecoder::Undetected(Some(reader))
+    }
+
+    fn detect(mut reader: R) -> Self {
+        let mut prefix = vec![0u8; V2_HEADER_LEN];
+
+        // Nine bytes decide it: the magic and the byte a v1 record keeps its
+        // command in. Any real v1 trace is longer than that.
+        let got = match read_up_to(&mut reader, &mut prefix[..9]) {
+            Ok(got) => got,
+            Err(err) => {
+                eprintln!("\ntrace stream failed before its first record: {err}");
+                return StreamDecoder::Done;
+            },
+        };
+
+        if !V2Header::is_v2(&prefix[..got]) {
+            // v1: hand the bytes already read back to the decoder, in front
+            // of the rest of the stream.
+            prefix.truncate(got);
+            return StreamDecoder::V1(ChunkIter::new(Cursor::new(prefix).chain(reader)));
+        }
+
+        if let Err(err) = reader.read_exact(&mut prefix[9..]) {
+            eprintln!("\ntrace stream ended inside its v2 header: {err}");
+            return StreamDecoder::Done;
+        }
+
+        let header: [u8; V2_HEADER_LEN] = prefix[..].try_into().unwrap();
+
+        match V2Header::decode(&header) {
+            Ok(decoded) => StreamDecoder::V2(V2Iter::new(reader, &header, Some(decoded.records))),
+            Err(err) => {
+                eprintln!("\ntrace stream has a bad v2 header: {err}");
+                StreamDecoder::Done
+            },
+        }
+    }
+}
+
+impl<R: Read> Iterator for StreamDecoder<R> {
+    type Item = Access;
+
+    fn next(&mut self) -> Option<Access> {
+        loop {
+            match self {
+                StreamDecoder::Undetected(reader) => {
+                    let reader = reader.take().expect("a stream is detected once");
+                    *self = Self::detect(reader);
+                },
+
+                StreamDecoder::V1(iter) => return iter.next(),
+                StreamDecoder::V2(iter) => return iter.next(),
+                StreamDecoder::Done => return None,
+            }
+        }
+    }
+}
+
+/// Decodes v2 records -- an 18-byte fixed part, then `key_len` key bytes --
+/// from a reader positioned just past the header.
+///
+/// Each key is decoded into its own `String` here, off the timed path; see
+/// `Access::key`. The CRC is seeded with the header so that it covers the
+/// whole file, matching `Crc32`'s one-liner, and the record count is checked
+/// against the header's when the stream ends.
+struct V2Iter<R: Read> {
+    reader: R,
+    fixed: [u8; V2_FIXED_LEN],
+    expected: Option<u64>,
+    done: bool,
+    decoded: u64,
+    crc: Crc32,
+}
+
+impl<R: Read> V2Iter<R> {
+    fn new(reader: R, header: &[u8; V2_HEADER_LEN], expected: Option<u64>) -> Self {
+        let mut crc = Crc32::new();
+        crc.update(header);
+
+        V2Iter {
+            reader,
+            fixed: [0u8; V2_FIXED_LEN],
+            expected,
+            done: false,
+            decoded: 0,
+            crc,
+        }
+    }
+
+    /// Ends the iteration, reporting why if it was not a clean end.
+    fn finish(&mut self, error: Option<String>) -> Option<Access> {
+        self.done = true;
+
+        if let Some(error) = error {
+            eprintln!("\ntrace stream failed after {} records: {error}", self.decoded);
+        }
+
+        if let Some(expected) = self.expected {
+            if expected != self.decoded {
+                eprintln!(
+                    "\ntrace ended after {} records, but its header says {expected}",
+                    self.decoded,
+                );
+            }
+        }
+
+        println!(
+            "\nTrace stream integrity: {} records, crc32={:08x}",
+            self.decoded,
+            self.crc.finish(),
+        );
+
+        None
+    }
+}
+
+impl<R: Read> Iterator for V2Iter<R> {
+    type Item = Access;
+
+    fn next(&mut self) -> Option<Access> {
+        if self.done {
+            return None;
+        }
+
+        match self.reader.read_exact(&mut self.fixed) {
+            Ok(()) => {},
+            Err(err) if err.kind() == io::ErrorKind::UnexpectedEof => return self.finish(None),
+            Err(err) => return self.finish(Some(err.to_string())),
+        }
+
+        let mut key = vec![0u8; self.fixed[9] as usize];
+
+        if let Err(err) = self.reader.read_exact(&mut key) {
+            let error = format!("record {} is cut off inside its key: {err}", self.decoded);
+            return self.finish(Some(error));
+        }
+
+        self.crc.update(&self.fixed);
+        self.crc.update(&key);
+
+        match Access::from_v2(&self.fixed, key) {
+            Ok(access) => {
+                self.decoded += 1;
+                Some(access)
+            },
+
+            // A bad command byte or a non-UTF-8 key means the stream is
+            // corrupt or out of step, exactly as for `ChunkIter`.
+            Err(err) => {
+                let error = format!(
+                    "CORRUPT trace record at index {}: {err} -- stopping. Fixed bytes: {:02x?}",
+                    self.decoded, self.fixed,
+                );
+                self.finish(Some(error))
+            },
+        }
+    }
 }

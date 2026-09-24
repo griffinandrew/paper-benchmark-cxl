@@ -75,15 +75,15 @@ impl CacheBackend for PaperClientBackend {
 }
 
 /// Adapter around your in-process paper_cache library.
-/// Uses PaperCache<u64, paper_cache::BufferDRAM> internally and converts to/from Vec<u8> for the trait.
+/// Uses PaperCache<TraceKey, paper_cache::BufferDRAM> internally and converts to/from Vec<u8> for the trait.
 pub struct PaperCacheBackend {
-    inner: PaperCache<u64, paper_cache::BufferDRAM>,
+    inner: PaperCache<TraceKey, paper_cache::BufferDRAM>,
 }
 
 impl PaperCacheBackend {
     pub fn new(max_size: u64) -> Result<Self, Box<dyn Error + Send + Sync>> {
         // default to a single LFU policy; adjust if you want CLI policy selection
-        let cache = PaperCache::<u64, paper_cache::BufferDRAM>::new(max_size, &[PaperPolicy::Lfu], PaperPolicy::Lfu)
+        let cache = PaperCache::<TraceKey, paper_cache::BufferDRAM>::new(max_size, &[PaperPolicy::Lfu], PaperPolicy::Lfu)
             .map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)?;
         Ok(PaperCacheBackend { inner: cache })
     }
@@ -96,9 +96,8 @@ impl CacheBackend for PaperCacheBackend {
     }
 
     fn get(&mut self, key: &str) -> Result<Option<Vec<u8>>, Box<dyn Error + Send + Sync>> {
-        let key_u64 = key;
 
-        match self.inner.get(&key_u64) {
+        match self.inner.get(key) {
             Ok(boxed) => {
                 // boxed is Box<[u8]>; convert to Vec<u8> and return
                 Ok(Some(boxed))
@@ -111,9 +110,8 @@ impl CacheBackend for PaperCacheBackend {
     }
 
     fn set(&mut self, key: String, value: Vec<u8>, ttl: Option<u32>) -> Result<(), Box<dyn Error + Send + Sync>> {
-        let key_u64 = key;
         let boxed: Box<[u8]> = value.into_boxed_slice();
-        self.inner.set(key_u64, &boxed, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)
+        self.inner.set(key, &boxed, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)
     }
 
     fn wipe(&mut self) -> Result<(), Box<dyn Error + Send + Sync>> {
@@ -162,15 +160,25 @@ use paper_cache::{TieredBuffer, CacheTierSize};
 // `cache_max_size`, which is not what `-c N` is supposed to model).
 // `Sync` (not just `Send`) is required for the same reason: `Arc<dyn
 // CacheBackend>` is only `Send`/`Sync` itself if the trait object is.
+/// The key every backend stores: the request's key as the trace gives it.
+/// A v2 trace carries the real (anonymized) key bytes, at their real length;
+/// a v1 record's u64 is rendered in decimal (see `access::Access::key`).
+///
+/// `String` rather than `Box<[u8]>`: the keys are printable ASCII, the wire
+/// protocol already carries keys as strings, and `PaperCache` needs nothing
+/// new from it (`String` is `Hash + Eq + Clone + TypeSize`). `key_size()`
+/// therefore charges each object its key's real heap bytes, not a fixed 8.
+pub type TraceKey = String;
+
 pub trait CacheBackend: Send + Sync {
     fn ping(&self) -> Result<(), Box<dyn Error + Send + Sync>>;
-    fn get(&self, key: u64) -> Result<Option<Vec<u8>>, Box<dyn Error + Send + Sync>>;
+    fn get(&self, key: &TraceKey) -> Result<Option<Vec<u8>>, Box<dyn Error + Send + Sync>>;
 
     /// Copies a hit into `out` and returns whether there was one, instead of
     /// allocating a fresh `Vec` per call. Diagnostic -- see
     /// `PaperCache::get_into`. The default implementation falls back to `get`
     /// so a backend that cannot avoid the allocation still compiles and runs.
-    fn get_into(&self, key: u64, out: &mut Vec<u8>) -> Result<bool, Box<dyn Error + Send + Sync>> {
+    fn get_into(&self, key: &TraceKey, out: &mut Vec<u8>) -> Result<bool, Box<dyn Error + Send + Sync>> {
         match self.get(key)? {
             Some(value) => {
                 out.clear();
@@ -180,7 +188,7 @@ pub trait CacheBackend: Send + Sync {
             None => Ok(false),
         }
     }
-    fn set(&self, key: u64, value: Box<[u8]>, ttl: Option<u32>) -> Result<(), Box<dyn Error + Send + Sync>>;
+    fn set(&self, key: TraceKey, value: Box<[u8]>, ttl: Option<u32>) -> Result<(), Box<dyn Error + Send + Sync>>;
     fn wipe(&self) -> Result<(), Box<dyn Error + Send + Sync>>;
     fn auth(&self, token: &str) -> Result<(), Box<dyn Error + Send + Sync>>;
 
@@ -248,24 +256,24 @@ pub struct HybridStatsSnapshot {
 }
 
 /// Adapter around your in-process paper_cache library.
-/// Uses PaperCache<u64, paper_cache::BufferDRAM> internally and converts to/from Vec<u8> for the trait.
+/// Uses PaperCache<TraceKey, paper_cache::BufferDRAM> internally and converts to/from Vec<u8> for the trait.
 
 //this will be all_dram config..... need alternative for pmem//// 
 //#[cfg(not(feature = "allocator_api",feature = "hybrid" ))]
 
 #[cfg(not(any(feature = "allocator_api", feature = "hybrid", feature = "hybrid_lfu", feature = "hybrid_2q", feature = "hybrid_2q_fast_admission", feature = "hybrid_2q_fast_admission_reprieve", feature = "hybrid_fifo", feature = "hybrid_lru_sized", feature = "hybrid_s3_fifo", feature = "hybrid_2q_ghost", feature = "hybrid_s3_fifo_ghost", feature = "hybrid_s3_fifo_ghost_lazy_demotion", feature = "hybrid_s3_fifo_ghost_lazy_demotion_fast_admission", feature = "hybrid_s3_fifo_ghost_lazy_demotion_fast_admission_midpoint", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_midpoint_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_split_slow_reprieve", feature = "hybrid_lru_lfu")))]
 pub struct PaperCacheBackend {
-    inner: PaperCache<u64, paper_cache::BufferDRAM>,
+    inner: PaperCache<TraceKey, paper_cache::BufferDRAM>,
 }
 
 #[cfg(feature = "allocator_api")]
 pub struct PaperCacheBackend {
-    inner: PaperCache<u64, BufferPMEM>,
+    inner: PaperCache<TraceKey, BufferPMEM>,
 }
 
 #[cfg(any(feature = "hybrid", feature = "hybrid_lfu", feature = "hybrid_2q", feature = "hybrid_2q_fast_admission", feature = "hybrid_2q_fast_admission_reprieve", feature = "hybrid_fifo", feature = "hybrid_lru_sized", feature = "hybrid_lru_lfu", feature = "hybrid_s3_fifo", feature = "hybrid_2q_ghost", feature = "hybrid_s3_fifo_ghost", feature = "hybrid_s3_fifo_ghost_lazy_demotion", feature = "hybrid_s3_fifo_ghost_lazy_demotion_fast_admission", feature = "hybrid_s3_fifo_ghost_lazy_demotion_fast_admission_midpoint", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_midpoint_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_split_slow_reprieve"))]
 pub struct PaperCacheBackend {
-    inner: PaperCache<u64, TieredBuffer>,
+    inner: PaperCache<TraceKey, TieredBuffer>,
 }
 
 #[cfg(any(feature = "hybrid", feature = "hybrid_lfu", feature = "hybrid_2q", feature = "hybrid_2q_fast_admission", feature = "hybrid_2q_fast_admission_reprieve", feature = "hybrid_fifo", feature = "hybrid_lru_sized", feature = "hybrid_lru_lfu", feature = "hybrid_s3_fifo", feature = "hybrid_2q_ghost", feature = "hybrid_s3_fifo_ghost", feature = "hybrid_s3_fifo_ghost_lazy_demotion", feature = "hybrid_s3_fifo_ghost_lazy_demotion_fast_admission", feature = "hybrid_s3_fifo_ghost_lazy_demotion_fast_admission_midpoint", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_midpoint_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_split_slow_reprieve"))]
@@ -360,13 +368,13 @@ impl PaperCacheBackend {
                 let cut = CacheTierSize::Bytes(threshold);
 
                 if matches!(policy, PaperPolicy::LruSizedCompactHybrid) {
-                    PaperCache::<u64, TieredBuffer>::new_sized_compact(max_size, small, large, cut)
+                    PaperCache::<TraceKey, TieredBuffer>::new_sized_compact(max_size, small, large, cut)
                 } else {
-                    PaperCache::<u64, TieredBuffer>::new_sized(max_size, small, large, cut)
+                    PaperCache::<TraceKey, TieredBuffer>::new_sized(max_size, small, large, cut)
                 }
             },
 
-            policy => PaperCache::<u64, TieredBuffer>::new(
+            policy => PaperCache::<TraceKey, TieredBuffer>::new(
                 max_size,
                 CacheTierSize::Mib(fast_tier_mib),
                 policy,
@@ -381,7 +389,7 @@ impl PaperCacheBackend {
 /*
 #[cfg(feature = "allocator_api")]
 pub struct PaperCacheBackend {
-    inner: PaperCache<u64, paper_cache::BufferDRAM>,
+    inner: PaperCache<TraceKey, paper_cache::BufferDRAM>,
 }
 */
 
@@ -424,7 +432,7 @@ impl PaperCacheBackend {
                 panic!("PAPER_POLICY={other} is unknown to this backend and not a policy string")
             }),
         };
-        let cache = PaperCache::<u64, paper_cache::BufferDRAM>::new(max_size, &[policy], policy)
+        let cache = PaperCache::<TraceKey, paper_cache::BufferDRAM>::new(max_size, &[policy], policy)
             .map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)?;
         Ok(PaperCacheBackend { inner: cache })
     }
@@ -435,7 +443,7 @@ impl PaperCacheBackend {
 #[cfg(feature = "allocator_api")]
 impl PaperCacheBackend {
     pub fn new(max_size: u64) -> Result<Self, Box<dyn Error + Send + Sync>> {
-        let cache = PaperCache::<u64, BufferPMEM>::new(
+        let cache = PaperCache::<TraceKey, BufferPMEM>::new(
             max_size,
             &[PaperPolicy::Lfu],
             PaperPolicy::Lfu,
@@ -451,7 +459,7 @@ impl CacheBackend for PaperCacheBackend {
         Ok(())
     }
 
-    fn get_into(&self, key: u64, out: &mut Vec<u8>) -> Result<bool, Box<dyn Error + Send + Sync>> {
+    fn get_into(&self, key: &TraceKey, out: &mut Vec<u8>) -> Result<bool, Box<dyn Error + Send + Sync>> {
         let prof = wp_enabled()
             && WP_TICK.with(|c| {
                 let t = c.get();
@@ -460,10 +468,9 @@ impl CacheBackend for PaperCacheBackend {
             });
         let w0 = if prof { Some(std::time::Instant::now()) } else { None };
 
-        let key_u64 = key;
         let w1 = if prof { Some(std::time::Instant::now()) } else { None };
 
-        let r = self.inner.get_into(&key_u64, out);
+        let r = self.inner.get_into(key, out);
         if let (Some(w0), Some(w1), true) = (w0, w1, r.is_ok()) {
             let w2 = std::time::Instant::now();
             if let Ok(mut v) = WP_PI.lock() {
@@ -478,10 +485,9 @@ impl CacheBackend for PaperCacheBackend {
         }
     }
 
-    fn get(&self, key: u64) -> Result<Option<Vec<u8>>, Box<dyn Error + Send + Sync>> {
-        let key_u64 = key;
+    fn get(&self, key: &TraceKey) -> Result<Option<Vec<u8>>, Box<dyn Error + Send + Sync>> {
 
-        match self.inner.get(&key_u64) {
+        match self.inner.get(key) {
             Ok(boxed) => {
                 //println!("Retrieved object length: {}", boxed.len());
                 //Ok(Some(boxed.to_vec()))
@@ -494,24 +500,23 @@ impl CacheBackend for PaperCacheBackend {
         }
     }
 
-    fn set(&self, key: u64, value: Box<[u8]>, ttl: Option<u32>) -> Result<(), Box<dyn Error + Send + Sync>> {
-        let key_u64 = key;
+    fn set(&self, key: TraceKey, value: Box<[u8]>, ttl: Option<u32>) -> Result<(), Box<dyn Error + Send + Sync>> {
         //let boxed: Box<[u8]> = value.into_boxed_slice();
 
         #[cfg(feature = "value_dram")] {
             let boxed: Box<[u8], ValueDRAM> = Box::clone_from_ref_in(&value, ValueDRAM);
-            self.inner.set(key_u64, &boxed, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)  
+            self.inner.set(key, &boxed, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)  
         }
 
         #[cfg(not(feature = "value_dram"))] {
             //let boxed: Box<[u8]> = value.into_boxed_slice();
-            //self.inner.set(key_u64, &boxed, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)
-            self.inner.set(key_u64, &value, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)
+            //self.inner.set(key, &boxed, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)
+            self.inner.set(key, &value, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)
         }
 
         //println!("Set key: {}", key_u64);
-        //self.inner.set(key_u64, &boxed, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)
-        //self.inner.set(key_u64, &value, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)
+        //self.inner.set(key, &boxed, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)
+        //self.inner.set(key, &value, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)
 
 
     
