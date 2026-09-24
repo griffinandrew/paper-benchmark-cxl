@@ -34,9 +34,27 @@
 //! so tools that only understand v1 (wss/, recompute/) keep working through a pipe.
 //! `v1view --with-keys` puts key_len + value_size in each record's size field, so the
 //! same tools measure objects as a cache stores them: key and value.
+//!
+//! `meta` converts Meta's CacheLib kvcache CSVs (202206, 202401) into the same v2 format,
+//! under the same rules. What differs is the input:
+//!   - several files (one per day), each with a header; columns are found by name;
+//!   - GET and GET_LEASE are replayed as GET (as CacheLib's own replayer folds them);
+//!     every op, SETs included, contributes to a key's max value size and max ttl;
+//!   - `op_count` is a repeat count (CacheLib replays a row op_count times), so a row
+//!     becomes op_count records; a row with op_count 0 is dropped, as CacheLib drops it;
+//!   - `key` is a short anonymized ID and `key_size` the original key's length, so the key
+//!     written is the ID left-padded with '0' to key_size. CacheLib pads on the right, which
+//!     makes an ID and the same ID followed by zeros one key. Padding on the left cannot do
+//!     that when the IDs either never start with '0' (202206: decimal numbers) or all have
+//!     one width (202401: 16 hex digits, leading zeros kept). Neither is assumed: the
+//!     conversion counts the pairs each scheme merges, and reports the ID widths.
+//!     A key_size above 255 is capped there (CacheLib caps at 256), and counted;
+//!   - timestamps: `op_time` (seconds) minus the dataset's smallest op_time, so a trace starts
+//!     at 0 as the Twitter ones do (op_time is an arbitrary offset, ~6e8 s in 202401; the
+//!     origin is printed in the summary); 202206 has no op_time, so every timestamp is 0.
 
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs::File,
     hash::{BuildHasherDefault, Hasher},
     io::{self, BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write},
@@ -45,7 +63,7 @@ use std::{
     time::Instant,
 };
 
-use xxhash_rust::xxh3::xxh3_64;
+use xxhash_rust::xxh3::{xxh3_64, xxh3_64_with_seed};
 
 const MAGIC: &[u8; 8] = b"PBTRACE2";
 const NOT_A_RECORD: u8 = 0xFF;
@@ -141,6 +159,7 @@ impl Hasher for IdHasher {
     fn write_u64(&mut self, n: u64) { self.0 = n; }
 }
 type Map = HashMap<u64, Entry, BuildHasherDefault<IdHasher>>;
+type Set = HashSet<u64, BuildHasherDefault<IdHasher>>;
 
 #[derive(Clone, Copy)]
 struct Entry { max_vsize: u32, max_ttl: u32 }
@@ -202,6 +221,8 @@ fn usage() -> ! {
       --ts-scale N                 multiply trace timestamps (seconds) by N (default 1000 -> ms)
       --keep-ops a,b               ops emitted as GET (default: get,gets)
       --limit N                    stop each pass after N input lines (testing)
+  twitter2paper meta --output <trace.bin> [--ts-scale N] [--limit N] <day1.csv.zst> [<day2.csv.zst> ...]
+                                   Meta CacheLib kvcache CSVs (zstd), converted in the order given
   twitter2paper verify <trace.bin>
   twitter2paper v1view [--with-keys] <trace.bin>
                                      stream the file as 25-byte v1 records on stdout; with
@@ -440,6 +461,298 @@ fn convert(o: &Opts) -> io::Result<()> {
     Ok(())
 }
 
+// ---------------------------------------------------------------------------
+// Meta CacheLib kvcache CSVs
+// ---------------------------------------------------------------------------
+
+struct MetaOpts { inputs: Vec<String>, output: String, ts_scale: u64, limit: u64 }
+
+fn parse_meta_opts(args: &[String]) -> MetaOpts {
+    let mut o = MetaOpts { inputs: Vec::new(), output: String::new(), ts_scale: 1000, limit: 0 };
+    let mut i = 0;
+    while i < args.len() {
+        let val = |i: &mut usize| -> String { *i += 1; args.get(*i).cloned().unwrap_or_else(|| usage()) };
+        match args[i].as_str() {
+            "--output" => o.output = val(&mut i),
+            "--ts-scale" => o.ts_scale = val(&mut i).parse().unwrap_or_else(|_| usage()),
+            "--limit" => o.limit = val(&mut i).parse().unwrap_or_else(|_| usage()),
+            a if a.starts_with("--") => usage(),
+            a => o.inputs.push(a.to_string()),
+        }
+        i += 1;
+    }
+    if o.inputs.is_empty() || o.output.is_empty() { usage() }
+    o
+}
+
+const MAX_META_COLS: usize = 16;
+/// CacheLib's KVReplayGenerator never builds a key longer than this.
+const CACHELIB_MAX_KEY: usize = 256;
+
+fn trim_eol(mut l: &[u8]) -> &[u8] {
+    while let Some((&last, rest)) = l.split_last() {
+        if last == b'\n' || last == b'\r' { l = rest } else { break }
+    }
+    l
+}
+
+/// Splits `line` on commas into `out`; returns the field count, which may exceed `out`.
+fn split_fields<'a>(line: &'a [u8], out: &mut [&'a [u8]; MAX_META_COLS]) -> usize {
+    let (mut n, mut start) = (0, 0);
+    for (i, &c) in line.iter().enumerate() {
+        if c == b',' {
+            if n < MAX_META_COLS { out[n] = &line[start..i] }
+            n += 1;
+            start = i + 1;
+        }
+    }
+    if n < MAX_META_COLS { out[n] = &line[start..] }
+    n + 1
+}
+
+/// Where a kvcache CSV keeps each field, read from its header: 202206 is
+/// `key,op,size,op_count,key_size`; 202401 adds op_time, cache_hits, ttl, usecase and
+/// sub_usecase. Found by name, as CacheLib's replayer finds them.
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct MetaCols {
+    n: usize, key: usize, op: usize, size: usize, op_count: usize, key_size: usize,
+    op_time: Option<usize>, ttl: Option<usize>,
+}
+
+impl MetaCols {
+    fn from_header(line: &[u8]) -> Option<Self> {
+        let mut f = [b"".as_slice(); MAX_META_COLS];
+        let n = split_fields(trim_eol(line), &mut f);
+        if n > MAX_META_COLS { return None }
+        let at = |name: &str| f[..n].iter().position(|x| *x == name.as_bytes());
+        Some(MetaCols {
+            n, key: at("key")?, op: at("op")?, size: at("size")?, op_count: at("op_count")?,
+            key_size: at("key_size")?, op_time: at("op_time"), ttl: at("ttl"),
+        })
+    }
+}
+
+struct MetaRow<'a> { ts: u64, id: &'a [u8], key_size: u32, vsize: u32, op: &'a [u8], count: u64, ttl: u32 }
+
+fn parse_meta_row<'a>(c: &MetaCols, line: &'a [u8]) -> Option<MetaRow<'a>> {
+    let mut f = [b"".as_slice(); MAX_META_COLS];
+    if split_fields(trim_eol(line), &mut f) != c.n { return None }
+    let (id, op) = (f[c.key], f[c.op]);
+    if id.is_empty() || op.is_empty() { return None }
+    Some(MetaRow {
+        ts: match c.op_time { Some(i) => atou(f[i])?, None => 0 },
+        id,
+        key_size: atou32_clamp(f[c.key_size]),
+        vsize: atou32_clamp(f[c.size]),
+        op,
+        count: atou(f[c.op_count])?,
+        ttl: c.ttl.map_or(0, |i| atou32_clamp(f[i])),
+    })
+}
+
+/// The key a replay of this row uses: the ID left-padded with '0' to the original key's
+/// length, never shorter than the ID and at most 255 bytes. `None` if the ID alone is too long.
+fn meta_key<'b>(id: &[u8], key_size: u32, buf: &'b mut [u8; MAX_KEY_LEN]) -> Option<&'b [u8]> {
+    if id.len() > MAX_KEY_LEN { return None }
+    let len = (key_size as usize).clamp(id.len(), MAX_KEY_LEN);
+    let pad = len - id.len();
+    buf[..pad].fill(b'0');
+    buf[pad..len].copy_from_slice(id);
+    Some(&buf[..len])
+}
+
+/// The key CacheLib's KVReplayGenerator builds for the same row: the ID right-padded with
+/// '0' to max(key_size, len(ID)), at most 256 bytes. Only used to count what it merges.
+fn cachelib_key<'b>(id: &[u8], key_size: u32, buf: &'b mut [u8; CACHELIB_MAX_KEY]) -> &'b [u8] {
+    let len = (key_size as usize).max(id.len()).min(CACHELIB_MAX_KEY);
+    let n = id.len().min(len);
+    buf[..n].copy_from_slice(&id[..n]);
+    buf[n..len].fill(b'0');
+    &buf[..len]
+}
+
+/// Streams every data row of the Meta CSVs, file by file in the order given, to `f`.
+/// Each file must start with a header, and every header must match the first.
+fn for_each_meta_row<F: FnMut(&MetaRow<'_>)>(paths: &[String], limit: u64, label: &str, mut f: F)
+    -> io::Result<(u64, u64, MetaCols)>
+{
+    let bad_data = |msg: String| io::Error::new(io::ErrorKind::InvalidData, msg);
+    let start = Instant::now();
+    let (mut rows, mut bad) = (0u64, 0u64);
+    let mut cols: Option<MetaCols> = None;
+    let mut buf = Vec::with_capacity(512);
+    for path in paths {
+        let (mut child, mut reader) = open_zstd(path)?;
+        buf.clear();
+        if reader.read_until(b'\n', &mut buf)? == 0 { return Err(bad_data(format!("{path} is empty"))) }
+        let here = MetaCols::from_header(&buf).ok_or_else(|| bad_data(format!(
+            "{path}: first line is not a kvcache header: {:?}", String::from_utf8_lossy(&buf))))?;
+        if cols.is_some_and(|c| c != here) {
+            return Err(bad_data(format!("{path}: header differs from the first file's")));
+        }
+        let c = *cols.get_or_insert(here);
+        let mut hit_limit = false;
+        loop {
+            buf.clear();
+            if reader.read_until(b'\n', &mut buf)? == 0 { break }
+            if limit > 0 && rows >= limit { hit_limit = true; break }
+            rows += 1;
+            match parse_meta_row(&c, &buf) {
+                Some(r) => f(&r),
+                None => { bad += 1; if bad <= 5 { eprintln!("[{label}] bad row {rows}: {:?}", String::from_utf8_lossy(&buf)) } }
+            }
+            if rows % PROGRESS_EVERY == 0 {
+                let s = start.elapsed().as_secs_f64();
+                eprintln!("[{label}] {rows} rows, {:.1} M rows/s, {:.0}s elapsed", rows as f64 / s / 1e6, s);
+            }
+        }
+        if hit_limit {
+            let _ = child.kill();
+            let _ = child.wait();
+            break;
+        }
+        let status = child.wait()?;
+        if !status.success() {
+            return Err(io::Error::new(io::ErrorKind::Other, format!("zstd exited with {status} on {path}")));
+        }
+    }
+    Ok((rows, bad, cols.expect("at least one input")))
+}
+
+fn convert_meta(o: &MetaOpts) -> io::Result<()> {
+    let t0 = Instant::now();
+    eprintln!("meta: inputs={:?} output={} ts_scale={} limit={}", o.inputs, o.output, o.ts_scale, o.limit);
+    let is_get = |op: &[u8]| op == b"GET" || op == b"GET_LEASE";
+    let mut kbuf = [0u8; MAX_KEY_LEN];
+    let mut cbuf = [0u8; CACHELIB_MAX_KEY];
+
+    // ---- pass 1: per-key max value size / max ttl, and the key checks ----
+    let mut map: Map = Map::default();
+    let (mut ids, mut pairs, mut right) = (Set::default(), Set::default(), Set::default());
+    let mut ops: HashMap<Vec<u8>, (u64, u64)> = HashMap::new();
+    let (mut max_vsize_seen, mut max_ttl_seen, mut max_key_size_seen, mut max_id_len) = (0u32, 0u32, 0u32, 0usize);
+    let (mut min_id_len, mut min_ts) = (usize::MAX, u64::MAX);
+    let (mut count_zero, mut count_over_u16, mut ids_leading_zero) = (0u64, 0u64, 0u64);
+    let (mut key_size_below_id, mut key_size_capped, mut id_too_long) = (0u64, 0u64, 0u64);
+    let (rows1, bad1, cols) = for_each_meta_row(&o.inputs, o.limit, "pass1", |r| {
+        match ops.get_mut(r.op) {
+            Some(e) => { e.0 += 1; e.1 += r.count }
+            None => { ops.insert(r.op.to_vec(), (1, r.count)); }
+        }
+        // CacheLib rejects a row whose op_count is 0; it is not an access.
+        if r.count == 0 { count_zero += 1; return }
+        if r.count > u16::MAX as u64 { count_over_u16 += 1 }
+        min_ts = min_ts.min(r.ts);
+        max_vsize_seen = max_vsize_seen.max(r.vsize);
+        max_ttl_seen = max_ttl_seen.max(r.ttl);
+        max_key_size_seen = max_key_size_seen.max(r.key_size);
+        max_id_len = max_id_len.max(r.id.len());
+        min_id_len = min_id_len.min(r.id.len());
+        if r.id.len() > 1 && r.id[0] == b'0' { ids_leading_zero += 1 }
+        if (r.key_size as usize) < r.id.len() { key_size_below_id += 1 }
+        if r.key_size as usize > MAX_KEY_LEN { key_size_capped += 1 }
+        let Some(key) = meta_key(r.id, r.key_size, &mut kbuf) else { id_too_long += 1; return };
+        let e = map.entry(xxh3_64(key)).or_insert(Entry { max_vsize: 0, max_ttl: 0 });
+        if r.vsize > e.max_vsize { e.max_vsize = r.vsize }
+        if r.ttl > e.max_ttl { e.max_ttl = r.ttl }
+        ids.insert(xxh3_64(r.id));
+        pairs.insert(xxh3_64_with_seed(r.id, r.key_size as u64));
+        right.insert(xxh3_64(cachelib_key(r.id, r.key_size, &mut cbuf)));
+    })?;
+    let unique_keys = map.len() as u64;
+    let (distinct_ids, distinct_pairs, distinct_right) = (ids.len() as u64, pairs.len() as u64, right.len() as u64);
+    drop((ids, pairs, right));
+    let keys_with_size = map.values().filter(|e| e.max_vsize > 0).count() as u64;
+    let keys_with_ttl = map.values().filter(|e| e.max_ttl > 0).count() as u64;
+    let ts_origin = if min_ts == u64::MAX { 0 } else { min_ts };
+    eprintln!("[pass1] done: {rows1} rows, {unique_keys} keys, {:.0}s", t0.elapsed().as_secs_f64());
+    if id_too_long > 0 {
+        return Err(io::Error::new(io::ErrorKind::InvalidData,
+            format!("{id_too_long} rows have an ID over {MAX_KEY_LEN} bytes, which a v2 key cannot hold")));
+    }
+
+    // ---- pass 2: emit op_count GET records per kept get row ----
+    let t1 = Instant::now();
+    let mut out = create_trace(&o.output)?;
+    out.write_all(&[0u8; HEADER_LEN])?; // rewritten once the counts are known
+    let (mut written, mut key_bytes, mut written_no_ttl, mut zero_size_kept) = (0u64, 0u64, 0u64, 0u64);
+    let (mut dropped_zero, mut skipped_accesses, mut ts_violations, mut prev_ts) = (0u64, 0u64, 0u64, 0u64);
+    let mut first_ts: Option<u64> = None;
+    let mut io_err: Option<io::Error> = None;
+    let mut fixed = [0u8; REC_FIXED];
+    let (rows2, bad2, _) = for_each_meta_row(&o.inputs, o.limit, "pass2", |r| {
+        if io_err.is_some() || r.count == 0 { return }
+        if !is_get(r.op) { skipped_accesses += r.count; return }
+        let Some(key) = meta_key(r.id, r.key_size, &mut kbuf) else { return };
+        let Some(&e) = map.get(&xxh3_64(key)) else { return };
+        if e.max_vsize == 0 { dropped_zero += r.count; return }
+        if r.vsize == 0 { zero_size_kept += r.count }
+        let mut ts = r.ts.saturating_sub(ts_origin).saturating_mul(o.ts_scale);
+        if first_ts.is_none() { first_ts = Some(ts) }
+        if ts < prev_ts { ts_violations += 1; ts = prev_ts }
+        prev_ts = ts;
+        fixed[0..8].copy_from_slice(&ts.to_le_bytes());
+        fixed[8] = 0; // GET
+        fixed[9] = key.len() as u8; // meta_key never builds more than 255
+        fixed[10..14].copy_from_slice(&e.max_vsize.to_le_bytes());
+        fixed[14..18].copy_from_slice(&e.max_ttl.to_le_bytes());
+        for _ in 0..r.count {
+            if let Err(err) = out.write_all(&fixed).and_then(|()| out.write_all(key)) { io_err = Some(err); return }
+        }
+        written += r.count;
+        key_bytes += r.count * key.len() as u64;
+        if e.max_ttl == 0 { written_no_ttl += r.count }
+    })?;
+    if let Some(err) = io_err { return Err(err) }
+    if rows2 != rows1 { eprintln!("WARNING: pass1 read {rows1} rows but pass2 read {rows2}") }
+
+    let body_bytes = written * REC_FIXED as u64 + key_bytes;
+    let header = Header { records: written, first_ts: first_ts.unwrap_or(0), last_ts: prev_ts, key_bytes, body_bytes };
+    finish_trace(out, &header)?;
+
+    let mut op_list: Vec<_> = ops.iter().map(|(k, v)| (String::from_utf8_lossy(k).into_owned(), *v)).collect();
+    op_list.sort_by(|a, b| b.1 .1.cmp(&a.1 .1));
+    let span_ms = prev_ts.saturating_sub(first_ts.unwrap_or(0));
+    println!("== twitter2paper meta summary ==");
+    println!("inputs:              {}", o.inputs.join(" "));
+    println!("output:              {}", o.output);
+    println!("format:              v2 (keys: ID left-padded with '0' to key_size)");
+    println!("columns:             {cols:?}");
+    println!("ts_scale:            {}", o.ts_scale);
+    println!("ts_origin:           {ts_origin} (the smallest op_time; each timestamp is (op_time - this) x ts_scale)");
+    println!("input_rows:          {rows1}");
+    println!("bad_rows:            {bad1} (pass1) / {bad2} (pass2)");
+    println!("ops (rows/accesses): {}", op_list.iter().map(|(k, (r, a))| format!("{k}={r}/{a}")).collect::<Vec<_>>().join(" "));
+    println!("rows_op_count_0:     {count_zero} (dropped, as CacheLib drops them)");
+    println!("rows_op_count>65535: {count_over_u16} (expanded in full; CacheLib's u16 count would wrap)");
+    println!("unique_keys:         {unique_keys}");
+    println!("keys_with_size>0:    {keys_with_size}");
+    println!("keys_with_ttl>0:     {keys_with_ttl}");
+    println!("distinct_ids:        {distinct_ids}");
+    println!("distinct_id_keysize: {distinct_pairs} ({} IDs appear with more than one key_size)", distinct_pairs - distinct_ids.min(distinct_pairs));
+    println!("merged_left_pad:     {} (distinct (ID, key_size) pairs that share a written key)", distinct_pairs - unique_keys.min(distinct_pairs));
+    println!("merged_right_pad:    {} (the same, for CacheLib's right-padded keys)", distinct_pairs - distinct_right.min(distinct_pairs));
+    println!("ids_leading_zero:    {ids_leading_zero} (rows whose ID starts with '0')");
+    println!("id_len:              min={} max={max_id_len}", if min_id_len == usize::MAX { 0 } else { min_id_len });
+    println!("max_key_size_seen:   {max_key_size_seen}");
+    println!("key_size_below_id:   {key_size_below_id} (rows whose key_size is shorter than the ID; the ID is kept whole)");
+    println!("key_size_capped:     {key_size_capped} (rows whose key_size exceeds {MAX_KEY_LEN}; written as {MAX_KEY_LEN})");
+    println!("max_value_size_seen: {max_vsize_seen}");
+    println!("max_ttl_seen:        {max_ttl_seen}");
+    println!("skipped_non_get:     {skipped_accesses} accesses");
+    println!("dropped_zero_gets:   {dropped_zero} accesses (key never has a size)");
+    println!("zero_size_gets_kept: {zero_size_kept} accesses (given the key's max size)");
+    println!("ts_order_violations: {ts_violations} rows (clamped to previous timestamp)");
+    println!("records_written:     {written}");
+    println!("records_ttl_none:    {written_no_ttl}");
+    println!("key_bytes:           {key_bytes} (mean {:.1} B per record)", if written > 0 { key_bytes as f64 / written as f64 } else { 0.0 });
+    println!("output_bytes:        {}", HEADER_LEN as u64 + body_bytes);
+    println!("trace_span:          {} scaled units ({:.2} days if ms)", span_ms, span_ms as f64 / 86_400_000.0);
+    println!("pass1_secs:          {:.0}", (t1 - t0).as_secs_f64());
+    println!("pass2_secs:          {:.0}", t1.elapsed().as_secs_f64());
+    Ok(())
+}
+
 /// Reads a v2 file record by record, handing each (fixed part, key) to `f`.
 /// Returns the header and the number of body bytes consumed.
 fn for_each_record<F: FnMut(&[u8; REC_FIXED], &[u8])>(path: &str, mut f: F) -> io::Result<(Header, u64)> {
@@ -543,6 +856,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(|s| s.as_str()) {
         Some("convert") => convert(&parse_opts(&args[1..])),
+        Some("meta") => convert_meta(&parse_meta_opts(&args[1..])),
         Some("verify") if args.len() == 2 => verify(&args[1]),
         Some("v1view") => match &args[1..] {
             [path] => v1view(path, false),
