@@ -771,6 +771,20 @@ struct Report {
 }
 
 fn run(opts: &Opts) -> io::Result<()> {
+	// A v2 trace (header magic "PBTRACE2", then 0xFF where a v1 record keeps
+	// its command byte) has variable-length records this tool cannot parse.
+	// The Twitter v2 traces need no filling anyway: twitter2paper already
+	// gives every GET its key's max size and TTL.
+	let mut prefix = [0u8; 9];
+	let mut head = File::open(&opts.input)?;
+
+	if head.read(&mut prefix)? == prefix.len() && &prefix[..8] == b"PBTRACE2" && prefix[8] == 0xFF {
+		return Err(io::Error::new(
+			io::ErrorKind::InvalidInput,
+			format!("{} is a v2 trace (real key bytes); trace_fill reads v1 25-byte records only", opts.input),
+		));
+	}
+
 	// -- pass 1: first non-zero (size, ttl) per key, over the same span the
 	//    output will cover.
 	eprintln!("pass 1/2: indexing sizes ...");

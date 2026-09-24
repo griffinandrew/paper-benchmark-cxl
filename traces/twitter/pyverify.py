@@ -2,27 +2,29 @@
 """Independent record-by-record check of a twitter2paper --zero-policy post-max conversion.
 
 Rebuilds the expected GET stream from raw/cluster<N>.sort.zst in pure Python,
-sharing no code with the Rust converter, and compares it against cluster<N>.bin:
+sharing no code with the Rust converter, and compares it against cluster<N>.bin
+(v2: a 64-byte header, then `<Q ts><B cmd><B key_len><I vsize><I ttl>` + key bytes):
 
   * a raw get/gets is emitted iff its key has a nonzero value size somewhere in the
     trace (zero-size gets of such keys are KEPT);
   * ts == csv_seconds * 1000, clamped to be non-decreasing; cmd == 0;
+  * the record's key bytes == the raw line's key bytes, exactly;
   * value_size == the key's max value size over ALL raw ops (set, get, prepend...);
   * ttl == the key's max TTL over all raw ops (0 = none);
-  * one raw key string maps to exactly one u64, and no two strings share a u64;
-  * the .bin has no records left over.
-
-It does not recompute xxh3; it checks that the key mapping is consistent and
-collision-free, which is the property the benchmark depends on.
+  * the .bin has no records left over, and its header's record count, first/last
+    timestamp, key-byte and body-byte totals match what was read.
 
 Usage: pyverify.py <cluster-number>   (run from ~/traces/twitter)
 """
+import os
 import struct
 import subprocess
 import sys
 
 U32 = 0xFFFFFFFF
-REC = struct.Struct("<QBQII")
+HEADER = struct.Struct("<8sBBH4xQQQQQ8x")
+FIXED = struct.Struct("<QBBII")
+MAGIC = b"PBTRACE2"
 
 
 def num(b):
@@ -71,7 +73,7 @@ def main():
         last_ts = ts
         m = meta.get(key)
         if m is None:
-            meta[key] = [v, t, None]
+            meta[key] = [v, t]
         else:
             if v > m[0]:
                 m[0] = v
@@ -83,8 +85,15 @@ def main():
           % (n1, bad1, len(meta), first_ts, last_ts, (last_ts - first_ts) / 86400), flush=True)
 
     f = open(binf, "rb")
-    emitted = dropped = zero_kept = other_ops = 0
-    mism = {"ts": 0, "cmd": 0, "size": 0, "ttl": 0, "key_inconsistent": 0}
+    magic, marker, version, header_len, h_records, h_first, h_last, h_keys, h_body = HEADER.unpack(f.read(HEADER.size))
+    if magic != MAGIC or marker != 0xFF or version != 2 or header_len != HEADER.size:
+        print("FAIL: %s is not a v2 trace (magic %r, marker %d, version %d, header %d)"
+              % (binf, magic, marker, version, header_len))
+        sys.exit(1)
+
+    emitted = dropped = zero_kept = other_ops = key_bytes = body = 0
+    out_first = None
+    mism = {"ts": 0, "cmd": 0, "key": 0, "size": 0, "ttl": 0}
     examples = []
     prev = 0
     for ln in lines(raw):
@@ -99,13 +108,21 @@ def main():
         if m[0] == 0:
             dropped += 1
             continue
-        buf = f.read(REC.size)
-        if len(buf) != REC.size:
+        buf = f.read(FIXED.size)
+        if len(buf) != FIXED.size:
             print("FAIL: .bin ended early after %d records" % emitted)
             sys.exit(1)
-        bts, bcmd, bkey, bsize, bttl = REC.unpack(buf)
+        bts, bcmd, bklen, bsize, bttl = FIXED.unpack(buf)
+        bkey = f.read(bklen)
+        if len(bkey) != bklen:
+            print("FAIL: .bin ended inside record %d's key" % emitted)
+            sys.exit(1)
+        body += FIXED.size + bklen
+        key_bytes += bklen
         ets = max(ts * 1000, prev)
         prev = ets
+        if out_first is None:
+            out_first = bts
         if v == 0:
             zero_kept += 1
         bad = []
@@ -113,33 +130,42 @@ def main():
             bad.append("ts")
         if bcmd != 0:
             bad.append("cmd")
+        if bkey != key:
+            bad.append("key")
         if bsize != m[0]:
             bad.append("size")
         if bttl != m[1]:
             bad.append("ttl")
-        if m[2] is None:
-            m[2] = bkey
-        elif m[2] != bkey:
-            bad.append("key_inconsistent")
         for b in bad:
             mism[b] += 1
         if bad and len(examples) < 5:
-            examples.append((emitted, key[:40], bad, (bts, bcmd, bkey, bsize, bttl), (ets, m[0], m[1])))
+            examples.append((emitted, key[:40], bkey[:40], bad, (bts, bcmd, bsize, bttl), (ets, m[0], m[1])))
         emitted += 1
         if emitted % 25_000_000 == 0:
             print("[pass2] %d records checked" % emitted, flush=True)
-    leftover = len(f.read(REC.size * 4)) // REC.size
-    keys_emitted = [m[2] for m in meta.values() if m[2] is not None]
-    collisions = len(keys_emitted) - len(set(keys_emitted))
+    leftover = len(f.read(1 << 20))
+    size = os.path.getsize(binf)
 
-    ok = leftover == 0 and collisions == 0 and not any(mism.values())
+    header_bad = []
+    if h_records != emitted:
+        header_bad.append("records %d != %d" % (h_records, emitted))
+    if emitted and h_first != out_first:
+        header_bad.append("first_ts %d != %d" % (h_first, out_first))
+    if h_last != prev:
+        header_bad.append("last_ts %d != %d" % (h_last, prev))
+    if h_keys != key_bytes:
+        header_bad.append("key_bytes %d != %d" % (h_keys, key_bytes))
+    if h_body != body or size != HEADER.size + h_body:
+        header_bad.append("body_bytes %d, read %d, file %d" % (h_body, body, size))
+
+    ok = leftover == 0 and not header_bad and not any(mism.values())
     print("records_checked:     %d" % emitted)
     print("zero_size_gets_kept: %d" % zero_kept)
     print("gets_dropped:        %d (key never has a nonzero size)" % dropped)
     print("non_get_ops_skipped: %d" % other_ops)
-    print("distinct_keys_out:   %d" % len(keys_emitted))
-    print("u64_collisions:      %d" % collisions)
-    print("leftover_records:    %d" % leftover)
+    print("key_bytes:           %d (mean %.1f B per record)" % (key_bytes, key_bytes / emitted if emitted else 0))
+    print("leftover_bytes:      %d" % leftover)
+    print("header:              %s" % ("OK" if not header_bad else "; ".join(header_bad)))
     print("mismatches:          %s" % mism)
     for e in examples:
         print("  example:", e)
