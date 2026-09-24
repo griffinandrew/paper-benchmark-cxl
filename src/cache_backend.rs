@@ -212,8 +212,8 @@ pub trait CacheBackend: Send + Sync {
 /// from `Stats`, not the cache).
 #[derive(Debug, Default, Clone)]
 pub struct CacheReport {
-    /// The active eviction policy's string form (e.g. `lru-hybrid`,
-    /// `s3-fifo-lazy-demotion-reprieve-hybrid-0.1`) — this is what
+    /// The active eviction policy's string form (e.g. `lru-compact-hybrid`,
+    /// `s3-fifo-lazy-demotion-reprieve-compact-hybrid-0.1`) — this is what
     /// identifies which design produced the row, read from the cache itself
     /// rather than reconstructed from a `#[cfg]` cascade here.
     pub policy: String,
@@ -282,46 +282,49 @@ fn two_q_k_in() -> f64 {
 }
 
 /// The policy this build's feature historically hard-wired, so existing
-/// per-feature build commands behave identically with no environment set.
+/// per-feature build commands run the same design with no environment set.
+/// Every arm names the compact twin: paper-cache f1f5d88 removed the
+/// non-compact designs, each proven behaviourally identical to its twin but
+/// costing 112 B/object of eviction stack against the twin's 72.
 #[cfg(any(feature = "hybrid", feature = "hybrid_lfu", feature = "hybrid_2q", feature = "hybrid_2q_fast_admission", feature = "hybrid_2q_fast_admission_reprieve", feature = "hybrid_fifo", feature = "hybrid_lru_sized", feature = "hybrid_lru_lfu", feature = "hybrid_s3_fifo", feature = "hybrid_2q_ghost", feature = "hybrid_s3_fifo_ghost", feature = "hybrid_s3_fifo_ghost_lazy_demotion", feature = "hybrid_s3_fifo_ghost_lazy_demotion_fast_admission", feature = "hybrid_s3_fifo_ghost_lazy_demotion_fast_admission_midpoint", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_midpoint_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_split_slow_reprieve"))]
 #[allow(unreachable_code)]
 fn default_policy() -> PaperPolicy {
 	#[cfg(feature = "hybrid")]
-	{ return PaperPolicy::LruHybrid; }
+	{ return PaperPolicy::LruCompactHybrid; }
 	#[cfg(feature = "hybrid_lfu")]
-	{ return PaperPolicy::LfuHybrid; }
+	{ return PaperPolicy::LfuCompactHybrid; }
 	#[cfg(feature = "hybrid_2q")]
-	{ return PaperPolicy::TwoQHybrid(0.1); }
+	{ return PaperPolicy::TwoQCompactHybrid(0.1); }
 	#[cfg(feature = "hybrid_2q_fast_admission")]
-	{ return PaperPolicy::TwoQFastAdmissionHybrid(two_q_k_in()); }
+	{ return PaperPolicy::TwoQFastAdmissionCompactHybrid(two_q_k_in()); }
 	#[cfg(feature = "hybrid_2q_fast_admission_reprieve")]
-	{ return PaperPolicy::TwoQFastAdmissionReprieveHybrid(two_q_k_in()); }
+	{ return PaperPolicy::TwoQFastAdmissionReprieveCompactHybrid(two_q_k_in()); }
 	#[cfg(feature = "hybrid_fifo")]
-	{ return PaperPolicy::FifoHybrid; }
+	{ return PaperPolicy::FifoCompactHybrid; }
 	#[cfg(feature = "hybrid_lru_sized")]
-	{ return PaperPolicy::LruSizedHybrid; }
+	{ return PaperPolicy::LruSizedCompactHybrid; }
 	#[cfg(feature = "hybrid_lru_lfu")]
-	{ return PaperPolicy::LruLfuHybrid(std::env::var("LRU_LFU_PROMOTE_K").ok().and_then(|v| v.parse().ok()).unwrap_or(3)); }
+	{ return PaperPolicy::LruLfuCompactHybrid(std::env::var("LRU_LFU_PROMOTE_K").ok().and_then(|v| v.parse().ok()).unwrap_or(3)); }
 	#[cfg(feature = "hybrid_s3_fifo")]
-	{ return PaperPolicy::S3FifoHybrid(0.1); }
+	{ return PaperPolicy::S3FifoCompactHybrid(0.1); }
 	#[cfg(feature = "hybrid_2q_ghost")]
-	{ return PaperPolicy::TwoQGhostHybrid(0.1); }
+	{ return PaperPolicy::TwoQGhostCompactHybrid(0.1); }
 	#[cfg(feature = "hybrid_s3_fifo_ghost")]
-	{ return PaperPolicy::S3FifoGhostHybrid(0.1); }
+	{ return PaperPolicy::S3FifoGhostCompactHybrid(0.1); }
 	#[cfg(feature = "hybrid_s3_fifo_ghost_lazy_demotion")]
-	{ return PaperPolicy::S3FifoGhostLazyDemotionHybrid(0.1); }
+	{ return PaperPolicy::S3FifoGhostLazyDemotionCompactHybrid(0.1); }
 	#[cfg(feature = "hybrid_s3_fifo_ghost_lazy_demotion_fast_admission")]
-	{ return PaperPolicy::S3FifoGhostLazyDemotionFastAdmissionHybrid(0.1); }
+	{ return PaperPolicy::S3FifoGhostLazyDemotionFastAdmissionCompactHybrid(0.1); }
 	#[cfg(feature = "hybrid_s3_fifo_ghost_lazy_demotion_fast_admission_midpoint")]
-	{ return PaperPolicy::S3FifoGhostLazyDemotionFastAdmissionMidpointHybrid(0.1); }
+	{ return PaperPolicy::S3FifoGhostLazyDemotionFastAdmissionMidpointCompactHybrid(0.1); }
 	#[cfg(feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_midpoint_reprieve")]
-	{ return PaperPolicy::S3FifoLazyDemotionFastAdmissionMidpointReprieveHybrid(0.1); }
+	{ return PaperPolicy::S3FifoLazyDemotionFastAdmissionMidpointReprieveCompactHybrid(0.1); }
 	#[cfg(feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_reprieve")]
-	{ return PaperPolicy::S3FifoLazyDemotionFastAdmissionReprieveHybrid(0.1); }
+	{ return PaperPolicy::S3FifoLazyDemotionFastAdmissionReprieveCompactHybrid(0.1); }
 	#[cfg(feature = "hybrid_s3_fifo_lazy_demotion_reprieve")]
-	{ return PaperPolicy::S3FifoLazyDemotionReprieveHybrid(0.1); }
+	{ return PaperPolicy::S3FifoLazyDemotionReprieveCompactHybrid(0.1); }
 	#[cfg(feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_split_slow_reprieve")]
-	{ return PaperPolicy::S3FifoLazyDemotionFastAdmissionSplitSlowReprieveHybrid(0.1); }
+	{ return PaperPolicy::S3FifoLazyDemotionFastAdmissionSplitSlowReprieveCompactHybrid(0.1); }
 }
 
 #[cfg(any(feature = "hybrid", feature = "hybrid_lfu", feature = "hybrid_2q", feature = "hybrid_2q_fast_admission", feature = "hybrid_2q_fast_admission_reprieve", feature = "hybrid_fifo", feature = "hybrid_lru_sized", feature = "hybrid_lru_lfu", feature = "hybrid_s3_fifo", feature = "hybrid_2q_ghost", feature = "hybrid_s3_fifo_ghost", feature = "hybrid_s3_fifo_ghost_lazy_demotion", feature = "hybrid_s3_fifo_ghost_lazy_demotion_fast_admission", feature = "hybrid_s3_fifo_ghost_lazy_demotion_fast_admission_midpoint", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_midpoint_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_split_slow_reprieve"))]
@@ -338,8 +341,8 @@ impl PaperCacheBackend {
         let fast_tier_mib = (fast_tier_gb * 1024.0).round() as u64;
 
         // One binary, any design: PAPER_POLICY overrides the feature default
-        // with a policy string ("lru-hybrid", "2q-hybrid-0.1",
-        // "s3-fifo-ghost-lazy-demotion-hybrid-0.1", ...).
+        // with a policy string ("lru-compact-hybrid", "2q-compact-hybrid-0.1",
+        // "s3-fifo-ghost-lazy-demotion-compact-hybrid-0.1", ...).
         let policy = match std::env::var("PAPER_POLICY") {
             Ok(text) => text
                 .parse::<PaperPolicy>()
@@ -348,16 +351,16 @@ impl PaperCacheBackend {
         };
 
         let cache = match policy {
-            // The size-split designs take three sizing scalars rather than
-            // one, so they need their own constructor: split the fast budget
+            // The size-split design takes three sizing scalars rather than
+            // one, so it needs its own constructor: split the fast budget
             // evenly, threshold from SIZED_THRESHOLD (bytes).
             //
-            // BOTH variants must be named here. `PaperCache::new` rejects
-            // either of them outright (lib.rs:2170), so a missing arm is not a
+            // `PaperCache::new` rejects it outright, so a missing arm is not a
             // silently-wrong result but a hard `InvalidPolicy` at startup --
             // which is exactly what `lru-sized-compact-hybrid` did until this
-            // arm learned about it, while `lru-sized-hybrid` worked fine.
-            PaperPolicy::LruSizedHybrid | PaperPolicy::LruSizedCompactHybrid => {
+            // arm learned about it. Its non-compact twin `LruSizedHybrid`, and
+            // `PaperCache::new_sized` with it, went in paper-cache f1f5d88.
+            PaperPolicy::LruSizedCompactHybrid => {
                 let half_mib = fast_tier_mib / 2;
                 let threshold: u64 = std::env::var("SIZED_THRESHOLD")
                     .ok()
@@ -367,11 +370,7 @@ impl PaperCacheBackend {
                 let large = CacheTierSize::Mib(half_mib);
                 let cut = CacheTierSize::Bytes(threshold);
 
-                if matches!(policy, PaperPolicy::LruSizedCompactHybrid) {
-                    PaperCache::<TraceKey, TieredBuffer>::new_sized_compact(max_size, small, large, cut)
-                } else {
-                    PaperCache::<TraceKey, TieredBuffer>::new_sized(max_size, small, large, cut)
-                }
+                PaperCache::<TraceKey, TieredBuffer>::new_sized_compact(max_size, small, large, cut)
             },
 
             policy => PaperCache::<TraceKey, TieredBuffer>::new(
@@ -548,7 +547,7 @@ impl CacheBackend for PaperCacheBackend {
             // `hybrid_lru_sized` is the one design where `fast_tier_size()`
             // is NOT the whole DRAM budget: it means the SMALL size segment
             // specifically, with the LARGE segment carried separately (see
-            // paper-cache's `lru_sized_hybrid_cache` docs). This constructor
+            // paper-cache's `lru_sized_compact_hybrid_cache` docs). This constructor
             // splits FAST_TIER_GB evenly across the two, so reporting only
             // `fast_tier_size()` here made `fast_bytes_used` (which *is* both
             // segments combined) look like ~195% of budget when it was

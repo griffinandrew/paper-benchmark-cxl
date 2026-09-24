@@ -12,7 +12,7 @@
 #
 # The binary must be built from any hybrid feature (they are runtime-equal):
 #   cargo +nightly build --release --features umf,hybrid
-# with paper-cache's features = ["lru_hybrid_cache"].
+# with paper-cache's features = ["lru_compact_hybrid_cache"].
 #
 # Runs fully locally: the trace must be a raw (decompressed) record file on
 # this machine, and the memory sampler runs in-process -- no ssh anywhere in
@@ -28,16 +28,20 @@ BIN=${SWEEP_BIN:-./target/release/paper-benchmark}
 TIMEOUT=${SWEEP_TIMEOUT:-2400}
 RECORDS=$(( $(stat -c%s "$TRACE") / 25 ))
 
-POLICIES="lru-hybrid lfu-hybrid fifo-hybrid lru-sized-hybrid lru-lfu-hybrid-3 \
-2q-hybrid-0.1 2q-ghost-hybrid-0.1 2q-fast-admission-hybrid-0.1 \
-2q-fast-admission-reprieve-hybrid-0.1 s3-fifo-hybrid-0.1 s3-fifo-ghost-hybrid-0.1 \
-s3-fifo-ghost-lazy-demotion-hybrid-0.1 s3-fifo-ghost-lazy-demotion-fast-admission-hybrid-0.1 \
-s3-fifo-ghost-lazy-demotion-fast-admission-midpoint-hybrid-0.1 \
-s3-fifo-lazy-demotion-fast-admission-midpoint-reprieve-hybrid-0.1 \
-s3-fifo-lazy-demotion-fast-admission-reprieve-hybrid-0.1 \
-s3-fifo-lazy-demotion-reprieve-hybrid-0.1 \
-s3-fifo-lazy-demotion-fast-admission-split-slow-reprieve-hybrid-0.1 \
-2q-full-fast-admission-hybrid-0.1-0.25 2q-full-fast-admission-hybrid-0.1-0.5"
+# The compact names: paper-cache f1f5d88 removed each design's non-compact
+# twin, and PaperCache rejects the old strings with InvalidPolicy.
+POLICIES="lru-compact-hybrid lfu-compact-hybrid fifo-compact-hybrid \
+lru-sized-compact-hybrid lru-lfu-compact-hybrid-3 \
+2q-compact-hybrid-0.1 2q-ghost-compact-hybrid-0.1 2q-fast-admission-compact-hybrid-0.1 \
+2q-fast-admission-reprieve-compact-hybrid-0.1 s3-fifo-compact-hybrid-0.1 \
+s3-fifo-ghost-compact-hybrid-0.1 s3-fifo-ghost-lazy-demotion-compact-hybrid-0.1 \
+s3-fifo-ghost-lazy-demotion-fast-admission-compact-hybrid-0.1 \
+s3-fifo-ghost-lazy-demotion-fast-admission-midpoint-compact-hybrid-0.1 \
+s3-fifo-lazy-demotion-fast-admission-midpoint-reprieve-compact-hybrid-0.1 \
+s3-fifo-lazy-demotion-fast-admission-reprieve-compact-hybrid-0.1 \
+s3-fifo-lazy-demotion-reprieve-compact-hybrid-0.1 \
+s3-fifo-lazy-demotion-fast-admission-split-slow-reprieve-compact-hybrid-0.1 \
+2q-full-fast-admission-compact-hybrid-0.1-0.25 2q-full-fast-admission-compact-hybrid-0.1-0.5"
 
 : > "${OUT}_status.txt"
 BINNAME=$(basename "$BIN")
