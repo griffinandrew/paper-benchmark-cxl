@@ -362,7 +362,7 @@ impl BenchmarkClient {
             Command::Get => {
                 let start_time = Instant::now();
 
-                match self.client.get(&access.key) {
+                match self.client.get(access.key.as_bytes()) {
                     Ok(Some(value)) => {
                         self.stats.store_get_time(start_time);
 
@@ -399,7 +399,7 @@ impl BenchmarkClient {
                 let size = value.len() as u64;
                 let start_time = Instant::now();
 
-                self.client.set(access.key, value, access.ttl)?;
+                self.client.set(access.key.as_bytes(), value, access.ttl)?;
 
                 self.stats.store_set_time(start_time);
                 self.stats.store_set_size(size);
@@ -420,7 +420,7 @@ impl BenchmarkClient {
         // difference between the two modes IS the allocation term.
         if use_get_into() {
             let get_start_time = Instant::now();
-            let hit = GET_BUF.with(|b| self.client.get_into(&access.key, &mut b.borrow_mut()))?;
+            let hit = GET_BUF.with(|b| self.client.get_into(access.key.as_bytes(), &mut b.borrow_mut()))?;
 
             if hit {
                 self.stats.store_get_time(get_start_time);
@@ -443,7 +443,7 @@ impl BenchmarkClient {
 
                 let size = value.len() as u64;
                 let set_start_time = Instant::now();
-                self.client.set(access.key, value, access.ttl)?;
+                self.client.set(access.key.as_bytes(), value, access.ttl)?;
                 self.stats.store_set_time(set_start_time);
                 self.stats.store_set_size(size);
             }
@@ -453,7 +453,7 @@ impl BenchmarkClient {
 
         let get_start_time = Instant::now();
 
-        match self.client.get(&access.key) {
+        match self.client.get(access.key.as_bytes()) {
             Ok(Some(value)) => {
                 self.stats.store_get_time(get_start_time);
 
@@ -476,7 +476,7 @@ impl BenchmarkClient {
                 let size = value.len() as u64;
                 let set_start_time = Instant::now();
 
-                self.client.set(access.key, value, access.ttl)?;
+                self.client.set(access.key.as_bytes(), value, access.ttl)?;
 
                 self.stats.store_set_time(set_start_time);
                 self.stats.store_set_size(size);

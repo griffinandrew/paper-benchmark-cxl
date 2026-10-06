@@ -164,21 +164,22 @@ use paper_cache::{TieredBuffer, CacheTierSize};
 /// A v2 trace carries the real (anonymized) key bytes, at their real length;
 /// a v1 record's u64 is rendered in decimal (see `access::Access::key`).
 ///
-/// `String` rather than `Box<[u8]>`: the keys are printable ASCII, the wire
-/// protocol already carries keys as strings, and `PaperCache` needs nothing
-/// new from it (`String` is `Hash + Eq + Clone + TypeSize`). `key_size()`
-/// therefore charges each object its key's real heap bytes, not a fixed 8.
-pub type TraceKey = String;
+/// `Box<[u8]>`, as the server's cache is keyed (bp-keys): the protocol's keys
+/// are byte strings. The backend is handed each key as `&[u8]` and calls the
+/// cache's `*_borrowed` methods (`PaperCache::get_borrowed`, `set_borrowed`), so
+/// no key is built for a lookup, and under `thin_header` none for a set. Under
+/// the default layout a set builds the one `Box<[u8]>` the header stores.
+pub type TraceKey = Box<[u8]>;
 
 pub trait CacheBackend: Send + Sync {
     fn ping(&self) -> Result<(), Box<dyn Error + Send + Sync>>;
-    fn get(&self, key: &TraceKey) -> Result<Option<Vec<u8>>, Box<dyn Error + Send + Sync>>;
+    fn get(&self, key: &[u8]) -> Result<Option<Vec<u8>>, Box<dyn Error + Send + Sync>>;
 
     /// Copies a hit into `out` and returns whether there was one, instead of
     /// allocating a fresh `Vec` per call. Diagnostic -- see
     /// `PaperCache::get_into`. The default implementation falls back to `get`
     /// so a backend that cannot avoid the allocation still compiles and runs.
-    fn get_into(&self, key: &TraceKey, out: &mut Vec<u8>) -> Result<bool, Box<dyn Error + Send + Sync>> {
+    fn get_into(&self, key: &[u8], out: &mut Vec<u8>) -> Result<bool, Box<dyn Error + Send + Sync>> {
         match self.get(key)? {
             Some(value) => {
                 out.clear();
@@ -188,7 +189,7 @@ pub trait CacheBackend: Send + Sync {
             None => Ok(false),
         }
     }
-    fn set(&self, key: TraceKey, value: Box<[u8]>, ttl: Option<u32>) -> Result<(), Box<dyn Error + Send + Sync>>;
+    fn set(&self, key: &[u8], value: Box<[u8]>, ttl: Option<u32>) -> Result<(), Box<dyn Error + Send + Sync>>;
     fn wipe(&self) -> Result<(), Box<dyn Error + Send + Sync>>;
     fn auth(&self, token: &str) -> Result<(), Box<dyn Error + Send + Sync>>;
 
@@ -458,7 +459,7 @@ impl CacheBackend for PaperCacheBackend {
         Ok(())
     }
 
-    fn get_into(&self, key: &TraceKey, out: &mut Vec<u8>) -> Result<bool, Box<dyn Error + Send + Sync>> {
+    fn get_into(&self, key: &[u8], out: &mut Vec<u8>) -> Result<bool, Box<dyn Error + Send + Sync>> {
         let prof = wp_enabled()
             && WP_TICK.with(|c| {
                 let t = c.get();
@@ -469,7 +470,7 @@ impl CacheBackend for PaperCacheBackend {
 
         let w1 = if prof { Some(std::time::Instant::now()) } else { None };
 
-        let r = self.inner.get_into(key, out);
+        let r = self.inner.get_into_borrowed(key, out);
         if let (Some(w0), Some(w1), true) = (w0, w1, r.is_ok()) {
             let w2 = std::time::Instant::now();
             if let Ok(mut v) = WP_PI.lock() {
@@ -484,9 +485,9 @@ impl CacheBackend for PaperCacheBackend {
         }
     }
 
-    fn get(&self, key: &TraceKey) -> Result<Option<Vec<u8>>, Box<dyn Error + Send + Sync>> {
+    fn get(&self, key: &[u8]) -> Result<Option<Vec<u8>>, Box<dyn Error + Send + Sync>> {
 
-        match self.inner.get(key) {
+        match self.inner.get_borrowed(key) {
             Ok(boxed) => {
                 //println!("Retrieved object length: {}", boxed.len());
                 //Ok(Some(boxed.to_vec()))
@@ -499,18 +500,18 @@ impl CacheBackend for PaperCacheBackend {
         }
     }
 
-    fn set(&self, key: TraceKey, value: Box<[u8]>, ttl: Option<u32>) -> Result<(), Box<dyn Error + Send + Sync>> {
+    fn set(&self, key: &[u8], value: Box<[u8]>, ttl: Option<u32>) -> Result<(), Box<dyn Error + Send + Sync>> {
         //let boxed: Box<[u8]> = value.into_boxed_slice();
 
         #[cfg(feature = "value_dram")] {
             let boxed: Box<[u8], ValueDRAM> = Box::clone_from_ref_in(&value, ValueDRAM);
-            self.inner.set(key, &boxed, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)  
+            self.inner.set_borrowed(key, &boxed, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)  
         }
 
         #[cfg(not(feature = "value_dram"))] {
             //let boxed: Box<[u8]> = value.into_boxed_slice();
             //self.inner.set(key, &boxed, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)
-            self.inner.set(key, &value, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)
+            self.inner.set_borrowed(key, &value, ttl).map_err(|e| Box::new(e) as Box<dyn Error + Send + Sync>)
         }
 
         //println!("Set key: {}", key_u64);
