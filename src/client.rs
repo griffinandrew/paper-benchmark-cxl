@@ -465,7 +465,13 @@ impl BenchmarkClient {
 
         match self.client.get(access.key.as_bytes()) {
             Ok(Some(value)) => {
+                let tl_ns = get_start_time.elapsed().as_nanos() as u64;
                 self.stats.store_get_time(get_start_time);
+
+                // DIAGNOSTIC (`PAPER_BENCH_DIAG=1`): tier probe AFTER the clock stopped.
+                if crate::cache_backend::diag_enabled() {
+                    crate::cache_backend::tierlat_record(self.client.tier_fast(access.key.as_bytes()), value.len(), tl_ns);
+                }
 
                 let value: Vec<u8> = value;
                     //.try_into()

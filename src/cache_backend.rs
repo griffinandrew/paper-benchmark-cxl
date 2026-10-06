@@ -172,6 +172,13 @@ use paper_cache::{TieredBuffer, CacheTierSize};
 pub type TraceKey = Box<[u8]>;
 
 pub trait CacheBackend: Send + Sync {
+    /// DIAGNOSTIC (`PAPER_BENCH_DIAG=1`): whether `key` is in the fast tier now
+    /// (`None` when the backend cannot tell). Called OUTSIDE the timed region, and
+    /// only when the diagnostics are on.
+    fn tier_fast(&self, _key: &[u8]) -> Option<bool> {
+        None
+    }
+
     fn ping(&self) -> Result<(), Box<dyn Error + Send + Sync>>;
     fn get(&self, key: &[u8]) -> Result<Option<Vec<u8>>, Box<dyn Error + Send + Sync>>;
 
@@ -454,6 +461,11 @@ impl PaperCacheBackend {
 }
 
 impl CacheBackend for PaperCacheBackend {
+    #[cfg(feature = "hybrid_lfu")]
+    fn tier_fast(&self, key: &[u8]) -> Option<bool> {
+        self.inner.tier_of_borrowed(key).map(|tier| matches!(tier, paper_cache::Tier::Fast))
+    }
+
     fn ping(&self) -> Result<(), Box<dyn Error + Send + Sync>> {
         // in-process cache: nothing to ping
         Ok(())
@@ -648,4 +660,65 @@ pub fn wp_report() {
         pct(&mut inner, 0.25), pct(&mut inner, 0.50), pct(&mut inner, 0.75), pct(&mut inner, 0.90),
         pct(&mut tot, 0.25), pct(&mut tot, 0.50), pct(&mut tot, 0.75), pct(&mut tot, 0.90),
     );
+}
+
+/// Whether the opt-in diagnostics are on: `PAPER_BENCH_DIAG=1`. Read once. With it
+/// unset there is no sampler thread, no per-GET tier probe and no extra output.
+pub fn diag_enabled() -> bool {
+    static DIAG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+
+    *DIAG.get_or_init(|| std::env::var("PAPER_BENCH_DIAG").is_ok_and(|v| v == "1"))
+}
+
+/// DIAGNOSTIC (`PAPER_BENCH_DIAG=1`): GET-hit latency by the tier the object was in and by
+/// value size (power-of-two buckets). Index = tier * 32 + floor(log2(len)),
+/// tier 0 = fast, 1 = slow, 2 = unknown.
+static TL_SUM: [std::sync::atomic::AtomicU64; 96] = [const { std::sync::atomic::AtomicU64::new(0) }; 96];
+static TL_N: [std::sync::atomic::AtomicU64; 96] = [const { std::sync::atomic::AtomicU64::new(0) }; 96];
+static TL_SLOW1US: [std::sync::atomic::AtomicU64; 96] = [const { std::sync::atomic::AtomicU64::new(0) }; 96];
+
+pub fn tierlat_record(fast: Option<bool>, len: usize, ns: u64) {
+    use std::sync::atomic::Ordering::Relaxed;
+
+    let tier = match fast {
+        Some(true) => 0,
+        Some(false) => 1,
+        None => 2,
+    };
+    let bucket = (63 - (len.max(1) as u64).leading_zeros()) as usize;
+    let i = tier * 32 + bucket.min(31);
+
+    TL_SUM[i].fetch_add(ns, Relaxed);
+    TL_N[i].fetch_add(1, Relaxed);
+
+    if ns >= 1000 {
+        TL_SLOW1US[i].fetch_add(1, Relaxed);
+    }
+}
+
+pub fn tierlat_report() {
+    use std::sync::atomic::Ordering::Relaxed;
+
+    for tier in 0..3 {
+        let name = ["fast", "slow", "unknown"][tier];
+
+        for bucket in 0..32 {
+            let i = tier * 32 + bucket;
+            let n = TL_N[i].load(Relaxed);
+
+            if n == 0 {
+                continue;
+            }
+
+            let sum = TL_SUM[i].load(Relaxed);
+            let over = TL_SLOW1US[i].load(Relaxed);
+
+            eprintln!(
+                "GETLAT tier={name} size_lo={} n={n} mean_ns={:.1} over_1us={:.4}",
+                1u64 << bucket,
+                sum as f64 / n as f64,
+                over as f64 / n as f64,
+            );
+        }
+    }
 }

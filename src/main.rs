@@ -871,6 +871,24 @@ fn main() {
         .map(|mut client| thread::spawn(move || client.run()))
         .collect::<Vec<_>>();
 
+    // DIAGNOSTIC (`PAPER_BENCH_DIAG=1`): the per-arena sampler. Not started otherwise.
+    let jem_t0 = std::time::Instant::now();
+    let jem_stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let jem_sampler = crate::cache_backend::diag_enabled().then(|| {
+        let stop = jem_stop.clone();
+        thread::spawn(move || {
+            while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+                jemarena::sample(jem_t0.elapsed().as_millis(), false);
+                for _ in 0..100 {
+                    if stop.load(std::sync::atomic::Ordering::Relaxed) {
+                        break;
+                    }
+                    thread::sleep(std::time::Duration::from_millis(100));
+                }
+            }
+        })
+    });
+
     if trace_source.is_none() {
         println!("\nPerforming {} pings", fmt::number(PING_TEST_COUNT));
 
@@ -1019,6 +1037,13 @@ fn main() {
         eprintln!("{jemalloc_stats}");
     }
 
+    if let Some(jem_sampler) = jem_sampler {
+        crate::cache_backend::tierlat_report();
+        jem_stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        let _ = jem_sampler.join();
+        jemarena::sample(jem_t0.elapsed().as_millis(), true);
+    }
+
     if let Some(cache_report) = cache_report {
         // With `--trace-stdin` there is no path to name the run from, which left
         // `trace` empty and every sweep row unidentifiable. `TRACE_NAME` lets the
@@ -1086,5 +1111,85 @@ where
     Ok(info.last_ts - info.first_ts)
 }
 
+/// DIAGNOSTIC (`PAPER_BENCH_DIAG=1`): per-arena jemalloc counters, sampled every 10 s
+/// during the replay (JEMARENA) and once at the end with per-size-class slab
+/// utilisation (JEMBIN).
+mod jemarena {
+    use std::ffi::CString;
 
+    unsafe extern "C" {
+        #[link_name = "_rjem_mallctl"]
+        fn mallctl(
+            name: *const std::os::raw::c_char,
+            oldp: *mut std::ffi::c_void,
+            oldlenp: *mut usize,
+            newp: *mut std::ffi::c_void,
+            newlen: usize,
+        ) -> std::os::raw::c_int;
+    }
 
+    fn read<T: Copy + Default>(name: &str) -> Option<T> {
+        let c = CString::new(name).ok()?;
+        let mut v = T::default();
+        let mut len = std::mem::size_of::<T>();
+        let rc = unsafe { mallctl(c.as_ptr(), (&raw mut v).cast(), &raw mut len, std::ptr::null_mut(), 0) };
+        (rc == 0).then_some(v)
+    }
+
+    fn epoch() {
+        let mut e: u64 = 1;
+        let mut l = std::mem::size_of::<u64>();
+        unsafe {
+            mallctl(c"epoch".as_ptr(), (&raw mut e).cast(), &raw mut l, (&raw mut e).cast(), std::mem::size_of::<u64>());
+        }
+    }
+
+    pub fn sample(t_ms: u128, bins: bool) {
+        epoch();
+        let page: usize = read("arenas.page").unwrap_or(4096);
+        let n: u32 = read("arenas.narenas").unwrap_or(0);
+        let nbins: u32 = read("arenas.nbins").unwrap_or(0);
+
+        for i in 0..n {
+            let small: usize = read(&format!("stats.arenas.{i}.small.allocated")).unwrap_or(0);
+            let large: usize = read(&format!("stats.arenas.{i}.large.allocated")).unwrap_or(0);
+            let pactive: usize = read(&format!("stats.arenas.{i}.pactive")).unwrap_or(0);
+
+            if small + large + pactive == 0 {
+                continue;
+            }
+
+            let pdirty: usize = read(&format!("stats.arenas.{i}.pdirty")).unwrap_or(0);
+            let pmuzzy: usize = read(&format!("stats.arenas.{i}.pmuzzy")).unwrap_or(0);
+            let resident: usize = read(&format!("stats.arenas.{i}.resident")).unwrap_or(0);
+            let mapped: usize = read(&format!("stats.arenas.{i}.mapped")).unwrap_or(0);
+
+            eprintln!(
+                "JEMARENA t_ms={t_ms} arena={i} alloc={} small={small} large={large} active={} dirty={} muzzy={} resident={resident} mapped={mapped}",
+                small + large,
+                pactive * page,
+                pdirty * page,
+                pmuzzy * page,
+            );
+
+            if bins {
+                for j in 0..nbins {
+                    let curslabs: usize = read(&format!("stats.arenas.{i}.bins.{j}.curslabs")).unwrap_or(0);
+
+                    if curslabs == 0 {
+                        continue;
+                    }
+
+                    let curregs: usize = read(&format!("stats.arenas.{i}.bins.{j}.curregs")).unwrap_or(0);
+                    let nregs: u32 = read(&format!("arenas.bin.{j}.nregs")).unwrap_or(1);
+                    let size: usize = read(&format!("arenas.bin.{j}.size")).unwrap_or(0);
+
+                    eprintln!(
+                        "JEMBIN arena={i} size={size} curslabs={curslabs} curregs={curregs} nregs={nregs} util={:.4}",
+                        curregs as f64 / (curslabs as f64 * nregs as f64),
+                    );
+                }
+            }
+        }
+    }
+}
