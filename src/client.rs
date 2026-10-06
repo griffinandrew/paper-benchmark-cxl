@@ -297,10 +297,20 @@ impl BenchmarkClient {
     pub fn run(&mut self) -> Result<Stats, Box<dyn Error + Send + Sync>> {
         let max_wait = Duration::from_secs(20);
 
+        let mut accesses_handled: u64 = 0;
+
         while let Ok(event) = self.events.recv_timeout(max_wait) {
             match event {
                 ClientEvent::Ping => self.handle_ping()?,
-                ClientEvent::Access(access) => self.handle_access(access)?,
+                ClientEvent::Access(access) => {
+                    // Say WHY the client stops: the error was otherwise dropped silently and
+                    // main then panicked on the closed channel. No effect on a run that does not fail.
+                    if let Err(e) = self.handle_access(access) {
+                        eprintln!("CLIENT ERROR after {accesses_handled} accesses: {e} / {e:?}");
+                        return Err(e);
+                    }
+                    accesses_handled += 1;
+                },
             }
         }
 

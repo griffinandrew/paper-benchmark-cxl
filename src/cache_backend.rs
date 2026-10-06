@@ -545,6 +545,11 @@ impl CacheBackend for PaperCacheBackend {
         let (fast_tier_bytes, hybrid) = {
             let stats = self.inner.hybrid_stats();
 
+            // Reporting only: runs once, after every client has joined and outside every timed
+            // region. Dumps the whole HybridStats (PHYS peak, gate, migration and reconcile
+            // counters, fast/slow hits), which the summary below does not print.
+            eprintln!("HYBRIDSTATS {stats:?}");
+
             // `hybrid_lru_sized` is the one design where `fast_tier_size()`
             // is NOT the whole DRAM budget: it means the SMALL size segment
             // specifically, with the LARGE segment carried separately (see
