@@ -109,11 +109,13 @@ const PREFETCH_RECORDS: usize = 256 * 1024;
 /// print(f'{c:08x}')"
 /// ```
 ///
-/// Costs one table lookup per byte -- at 25 bytes per record and this
-/// benchmark's ~120K records/sec that is ~3 MB/s of hashing, nothing next to
-/// the cache work it runs alongside.
+/// rdx: slice-by-8 -- eight 256-entry tables, 8 bytes per step with independent
+/// lookups. The original one-table, one-byte-per-step loop (a serial chain of
+/// dependent lookups) was sized for ~120K records/sec; at the ~5M records/sec a
+/// small-object replay now reaches it was half of the reader thread's time
+/// (profiled on cluster7, 34.6 B records) and starved the clients. Same CRC.
 struct Crc32 {
-    table: [u32; 256],
+    tables: [[u32; 256]; 8],
     value: u32,
 }
 
@@ -129,14 +131,43 @@ impl Crc32 {
             *entry = c;
         }
 
-        Crc32 { table, value: 0xFFFF_FFFF }
+        let mut tables = [[0u32; 256]; 8];
+        tables[0] = table;
+
+        for k in 1..8 {
+            for i in 0..256 {
+                let prev = tables[k - 1][i];
+                tables[k][i] = (prev >> 8) ^ table[(prev & 0xFF) as usize];
+            }
+        }
+
+        Crc32 { tables, value: 0xFFFF_FFFF }
     }
 
     fn update(&mut self, bytes: &[u8]) {
-        for &b in bytes {
-            let idx = ((self.value ^ b as u32) & 0xFF) as usize;
-            self.value = self.table[idx] ^ (self.value >> 8);
+        let t = &self.tables;
+        let mut c = self.value;
+        let mut chunks = bytes.chunks_exact(8);
+
+        for ch in &mut chunks {
+            let lo = u32::from_le_bytes([ch[0], ch[1], ch[2], ch[3]]) ^ c;
+            let hi = u32::from_le_bytes([ch[4], ch[5], ch[6], ch[7]]);
+
+            c = t[7][(lo & 0xFF) as usize]
+                ^ t[6][((lo >> 8) & 0xFF) as usize]
+                ^ t[5][((lo >> 16) & 0xFF) as usize]
+                ^ t[4][(lo >> 24) as usize]
+                ^ t[3][(hi & 0xFF) as usize]
+                ^ t[2][((hi >> 8) & 0xFF) as usize]
+                ^ t[1][((hi >> 16) & 0xFF) as usize]
+                ^ t[0][(hi >> 24) as usize];
         }
+
+        for &b in chunks.remainder() {
+            c = t[0][((c ^ b as u32) & 0xFF) as usize] ^ (c >> 8);
+        }
+
+        self.value = c;
     }
 
     fn finish(&self) -> u32 {
@@ -681,5 +712,56 @@ impl<R: Read> Iterator for V2Iter<R> {
                 self.finish(Some(error))
             },
         }
+    }
+}
+
+
+#[cfg(test)]
+mod rdx_crc_tests {
+    use super::Crc32;
+
+    /// The original one-byte-at-a-time loop, kept as the reference.
+    fn reference(bytes: &[u8]) -> u32 {
+        let crc = Crc32::new();
+        let mut v = 0xFFFF_FFFFu32;
+        for &b in bytes {
+            v = crc.tables[0][((v ^ b as u32) & 0xFF) as usize] ^ (v >> 8);
+        }
+        v ^ 0xFFFF_FFFF
+    }
+
+    #[test]
+    fn rdx_crc_matches_the_standard_check_value() {
+        let mut crc = Crc32::new();
+        crc.update(b"123456789");
+        assert_eq!(crc.finish(), 0xCBF4_3926);
+    }
+
+    #[test]
+    fn rdx_crc_matches_the_byte_at_a_time_loop_in_any_split() {
+        let data: Vec<u8> = (0..4099u32).map(|i| (i.wrapping_mul(2654435761) >> 13) as u8).collect();
+        let want = reference(&data);
+
+        for split in [1usize, 3, 7, 8, 9, 17, 18, 35, 64, 1000] {
+            let mut crc = Crc32::new();
+            for piece in data.chunks(split) {
+                crc.update(piece);
+            }
+            assert_eq!(crc.finish(), want, "pieces of {split}");
+        }
+
+        // a record-shaped split: 18 fixed bytes then a key of varying length
+        let mut crc = Crc32::new();
+        let (mut at, mut k) = (0usize, 0usize);
+        while at < data.len() {
+            let end = (at + 18).min(data.len());
+            crc.update(&data[at..end]);
+            at = end;
+            let end = (at + 5 + k % 29).min(data.len());
+            crc.update(&data[at..end]);
+            at = end;
+            k += 1;
+        }
+        assert_eq!(crc.finish(), want, "record-shaped pieces");
     }
 }

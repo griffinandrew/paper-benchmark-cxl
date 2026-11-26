@@ -949,6 +949,8 @@ fn main() {
 
         let started = std::time::Instant::now();
         const UNKNOWN_LENGTH_REPORT_EVERY: u64 = 1_000_000;
+        // rdx: the bar's set() reads the clock; once per record that was ~12% of the reader thread.
+        const PROGRESS_EVERY: u64 = 4096;
 
         let mut prev_access_timestamp: Option<u64> = None;
         let mut replayed: u64 = 0;
@@ -991,7 +993,9 @@ fn main() {
             replayed += 1;
 
             match progress.as_mut() {
-                Some(progress) => progress.tick(Access::chunk_size()),
+                Some(progress) => if replayed % PROGRESS_EVERY == 0 {
+                    progress.tick(Access::chunk_size() * PROGRESS_EVERY as usize);
+                },
                 None => if replayed % UNKNOWN_LENGTH_REPORT_EVERY == 0 {
                     let secs = started.elapsed().as_secs_f64();
                     println!(
@@ -1000,6 +1004,11 @@ fn main() {
                     );
                 },
             }
+        }
+
+        // rdx: the records since the last tick
+        if let Some(progress) = progress.as_mut() {
+            progress.tick(Access::chunk_size() * (replayed % PROGRESS_EVERY) as usize);
         }
 
         if !batch.is_empty() {
