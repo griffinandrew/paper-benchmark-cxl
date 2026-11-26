@@ -237,6 +237,9 @@ pub enum ClientType {
 pub enum ClientEvent {
     Ping,
     Access(Access),
+    /// `PAPER_BENCH_BATCH=<n>` (n > 1): a run of n consecutive trace records for one client, in one channel
+    /// slot instead of n.
+    Batch(Vec<Access>),
 }
 
 impl BenchmarkClient {
@@ -310,6 +313,15 @@ impl BenchmarkClient {
                         return Err(e);
                     }
                     accesses_handled += 1;
+                },
+                ClientEvent::Batch(batch) => {
+                    for access in batch {
+                        if let Err(e) = self.handle_access(access) {
+                            eprintln!("CLIENT ERROR after {accesses_handled} accesses: {e} / {e:?}");
+                            return Err(e);
+                        }
+                        accesses_handled += 1;
+                    }
                 },
             }
         }
