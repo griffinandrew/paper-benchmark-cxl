@@ -75,7 +75,7 @@ tiered_object_map = ["paper-cache/tiered_object_map"]
 [dependencies.paper-cache]
 git = "https://github.com/griffinandrew/paper-cache-cxl"
 rev = "e282f02be903479a1d4ca2427ec49ff9aa406ccd"
-# built on cxl as path = "/home/heyrichg/paper-cache-run/bp-promoload/cache_cto"
+# built on cxl as path = "/home/heyrichg/paper-cache-run/bp-promoload/cache_net"
 
 #git = "ssh://git@github.com/griffinandrew/paper-cache-cxl.git"
 
