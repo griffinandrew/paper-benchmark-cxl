@@ -629,6 +629,7 @@ impl<R: Read> Iterator for StreamDecoder<R> {
 pub struct ReadAheadCfg {
     block: usize,
     depth: usize,
+    threads: usize,
     cpus: Vec<usize>,
 }
 
@@ -651,24 +652,24 @@ fn parse_cpus(s: &str) -> Vec<usize> {
     v
 }
 
-/// rah: PAPER_BENCH_READAHEAD=<MiB> (block size), PAPER_BENCH_READAHEAD_DEPTH (blocks queued, default 8),
-/// PAPER_BENCH_IO_CPUS (CPU list for the I/O thread). `None` unless PAPER_BENCH_READAHEAD is a positive number.
+/// rah: PAPER_BENCH_READAHEAD=<MiB> (block size), PAPER_BENCH_READAHEAD_DEPTH (blocks queued per I/O thread, default
+/// 8), PAPER_BENCH_READAHEAD_THREADS (I/O threads, default 1), PAPER_BENCH_IO_CPUS (CPU list for the I/O threads).
+/// `None` unless PAPER_BENCH_READAHEAD is a positive number.
 pub fn readahead_config() -> Option<ReadAheadCfg> {
     let mib: usize = std::env::var("PAPER_BENCH_READAHEAD").ok()?.trim().parse().ok().filter(|m: &usize| *m > 0)?;
-    let depth = std::env::var("PAPER_BENCH_READAHEAD_DEPTH")
-        .ok()
-        .and_then(|v| v.trim().parse().ok())
-        .filter(|d: &usize| *d > 0)
-        .unwrap_or(8);
+    let num = |k: &str, d: usize| -> usize {
+        std::env::var(k).ok().and_then(|v| v.trim().parse().ok()).filter(|n: &usize| *n > 0).unwrap_or(d)
+    };
     let cpus = std::env::var("PAPER_BENCH_IO_CPUS").map(|v| parse_cpus(&v)).unwrap_or_default();
-    Some(ReadAheadCfg { block: mib << 20, depth, cpus })
+    Some(ReadAheadCfg { block: mib << 20, depth: num("PAPER_BENCH_READAHEAD_DEPTH", 8), threads: num("PAPER_BENCH_READAHEAD_THREADS", 1), cpus })
 }
 
-/// rah: the trace read by a thread of its own, `block` bytes at a time, up to `depth` blocks ahead; each block's pages
-/// dropped from the page cache once copied, so the trace no longer fills the benchmark node's memory. Reads hand out
-/// the blocks' bytes in file order.
+/// rah: the trace read by `threads` threads of its own, `block` bytes at a time: thread k reads blocks k, k+threads,
+/// ... at their offsets, up to `depth` ahead each, and drops each block's pages from the page cache once copied.
+/// Reads hand out the blocks' bytes in file order (block j from thread j % threads).
 pub struct ReadAhead {
-    rx: std::sync::mpsc::Receiver<io::Result<Vec<u8>>>,
+    rxs: Vec<std::sync::mpsc::Receiver<io::Result<Vec<u8>>>>,
+    next: usize,
     cur: Vec<u8>,
     pos: usize,
     done: bool,
@@ -681,67 +682,80 @@ pub struct ReadAhead {
 impl ReadAhead {
     pub fn open(path: &Path, cfg: ReadAheadCfg) -> io::Result<Self> {
         use std::os::fd::AsRawFd;
+        use std::os::unix::fs::FileExt;
 
-        let mut file = File::open(path)?;
-        let (tx, rx) = std::sync::mpsc::sync_channel::<io::Result<Vec<u8>>>(cfg.depth);
+        let file = std::sync::Arc::new(File::open(path)?);
         let io_ns = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
-        let io_ns2 = io_ns.clone();
+        unsafe {
+            libc::posix_fadvise(file.as_raw_fd(), 0, 0, libc::POSIX_FADV_SEQUENTIAL);
+        }
 
-        eprintln!("READAHEAD on: block={} MiB depth={} io_cpus={:?} drop_behind=yes", cfg.block >> 20, cfg.depth, cfg.cpus);
+        eprintln!(
+            "READAHEAD on: block={} MiB depth={} threads={} io_cpus={:?} drop_behind=yes",
+            cfg.block >> 20,
+            cfg.depth,
+            cfg.threads,
+            cfg.cpus
+        );
 
-        thread::Builder::new().name("trace-io".into()).spawn(move || {
-            if !cfg.cpus.is_empty() {
-                unsafe {
-                    let mut set: libc::cpu_set_t = std::mem::zeroed();
-                    for &c in &cfg.cpus {
-                        libc::CPU_SET(c, &mut set);
-                    }
-                    if libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &set) != 0 {
-                        eprintln!("READAHEAD WARNING: could not pin the I/O thread to {:?}", cfg.cpus);
-                    }
-                }
-            }
-
-            let fd = file.as_raw_fd();
-            unsafe {
-                libc::posix_fadvise(fd, 0, 0, libc::POSIX_FADV_SEQUENTIAL);
-            }
-
-            let mut off: libc::off_t = 0;
-            loop {
-                let t0 = std::time::Instant::now();
-                let mut buf = vec![0u8; cfg.block];
-                let mut n = 0;
-                while n < cfg.block {
-                    match file.read(&mut buf[n..]) {
-                        Ok(0) => break,
-                        Ok(k) => n += k,
-                        Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-                        Err(e) => {
-                            let _ = tx.send(Err(e));
-                            return;
-                        },
-                    }
-                }
-                if n > 0 {
+        let mut rxs = Vec::with_capacity(cfg.threads);
+        for k in 0..cfg.threads {
+            let (tx, rx) = std::sync::mpsc::sync_channel::<io::Result<Vec<u8>>>(cfg.depth);
+            rxs.push(rx);
+            let file = file.clone();
+            let io_ns = io_ns.clone();
+            let cpus = cfg.cpus.clone();
+            let (block, stride) = (cfg.block, cfg.threads);
+            thread::Builder::new().name(format!("trace-io{k}")).spawn(move || {
+                if !cpus.is_empty() {
                     unsafe {
-                        libc::posix_fadvise(fd, off, n as libc::off_t, libc::POSIX_FADV_DONTNEED);
+                        let mut set: libc::cpu_set_t = std::mem::zeroed();
+                        for &c in &cpus {
+                            libc::CPU_SET(c, &mut set);
+                        }
+                        if libc::sched_setaffinity(0, std::mem::size_of::<libc::cpu_set_t>(), &set) != 0 {
+                            eprintln!("READAHEAD WARNING: could not pin I/O thread {k} to {:?}", cpus);
+                        }
                     }
                 }
-                off += n as libc::off_t;
-                io_ns2.fetch_add(t0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
-                if n == 0 {
-                    return;
+                let fd = file.as_raw_fd();
+                let mut idx = k;
+                loop {
+                    let t0 = std::time::Instant::now();
+                    let off = (idx * block) as u64;
+                    let mut buf = vec![0u8; block];
+                    let mut n = 0;
+                    while n < block {
+                        match file.read_at(&mut buf[n..], off + n as u64) {
+                            Ok(0) => break,
+                            Ok(m) => n += m,
+                            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                            Err(e) => {
+                                let _ = tx.send(Err(e));
+                                return;
+                            },
+                        }
+                    }
+                    if n > 0 {
+                        unsafe {
+                            libc::posix_fadvise(fd, off as libc::off_t, n as libc::off_t, libc::POSIX_FADV_DONTNEED);
+                        }
+                    }
+                    io_ns.fetch_add(t0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
+                    if n == 0 {
+                        return;
+                    }
+                    buf.truncate(n);
+                    let last = n < block;
+                    if tx.send(Ok(buf)).is_err() || last {
+                        return;
+                    }
+                    idx += stride;
                 }
-                buf.truncate(n);
-                let last = n < cfg.block;
-                if tx.send(Ok(buf)).is_err() || last {
-                    return;
-                }
-            }
-        })?;
+            })?;
+        }
 
-        Ok(Self { rx, cur: Vec::new(), pos: 0, done: false, blocks: 0, bytes: 0, waited: Default::default(), io_ns })
+        Ok(Self { rxs, next: 0, cur: Vec::new(), pos: 0, done: false, blocks: 0, bytes: 0, waited: Default::default(), io_ns })
     }
 }
 
@@ -755,16 +769,22 @@ impl Read for ReadAhead {
                 return Ok(0);
             }
             let t0 = std::time::Instant::now();
-            let got = self.rx.recv();
+            let got = self.rxs[self.next % self.rxs.len()].recv();
             self.waited += t0.elapsed();
             match got {
                 Ok(Ok(b)) => {
+                    self.next += 1;
                     self.blocks += 1;
                     self.bytes += b.len() as u64;
+                    let short = b.len() == 0;
                     self.cur = b;
                     self.pos = 0;
+                    if short {
+                        self.done = true;
+                    }
                 },
                 Ok(Err(e)) => return Err(e),
+                // The thread holding block `next` has stopped without it: the file ended before it.
                 Err(_) => {
                     self.done = true;
                     return Ok(0);
