@@ -68,13 +68,14 @@ mig_stages = ["paper-cache/mig_stages"]
 gate_ts = ["paper-cache/gate_ts"]
 gate_wake = ["paper-cache/gate_wake"]
 fused_thin = ["paper-cache/fused_thin"]
+eviction_stacks_pmem = ["paper-cache/eviction_stacks_pmem"]
 merged_object_store = ["paper-cache/merged_object_store"]
 tiered_object_map = ["paper-cache/tiered_object_map"]
 
 [dependencies.paper-cache]
 git = "https://github.com/griffinandrew/paper-cache-cxl"
-rev = "73a3d5f8fcbbbdf93eb21e6197c4ccfdda45a6d2"
-# built on cxl as path = "/home/heyrichg/paper-cache-run/bp-promoload/cache_pff"
+rev = "b53ff907e026880af6cf466fb0dc94cf9a1507c5"
+# built on cxl as path = "/home/heyrichg/paper-cache-run/bp-promoload/cache_ctn"
 
 #git = "ssh://git@github.com/griffinandrew/paper-cache-cxl.git"
 
