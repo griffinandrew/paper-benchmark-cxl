@@ -241,6 +241,8 @@ pub enum ClientEvent {
     // of consecutive accesses, so a client takes one channel slot per run
     // instead of per record.
     Batch(Vec<Access>),
+    // raw (bp-promoload): PAPER_BENCH_RAW=1 -- `n` raw v2 records (18 fixed bytes + key each), decoded here.
+    Raw(Vec<u8>, u32),
 }
 
 impl BenchmarkClient {
@@ -318,6 +320,25 @@ impl BenchmarkClient {
                     }
                     pacer.done(due);
                     accesses_handled += 1;
+                },
+                ClientEvent::Raw(buf, n) => {
+                    let mut at = 0usize;
+                    for _ in 0..n {
+                        const FIXED: usize = crate::access::V2_FIXED_LEN;
+                        let fixed: &[u8; FIXED] = buf[at..at + FIXED].try_into().unwrap();
+                        let klen = fixed[9] as usize;
+                        let key = buf[at + FIXED..at + FIXED + klen].to_vec();
+                        at += FIXED + klen;
+                        let mut access = crate::access::Access::from_v2(fixed, key)?;
+                        access.ttl = None; // as the replay loop does for every record without --native-time
+                        let due = pacer.wait();
+                        if let Err(e) = self.handle_access(access) {
+                            eprintln!("CLIENT ERROR after {accesses_handled} accesses: {e} / {e:?}");
+                            return Err(e);
+                        }
+                        pacer.done(due);
+                        accesses_handled += 1;
+                    }
                 },
                 ClientEvent::Batch(batch) => {
                     for access in batch {

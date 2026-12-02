@@ -963,6 +963,31 @@ fn main() {
             .and_then(|v| v.parse().ok()).filter(|&n: &usize| n > 1 && !args.native_time).unwrap_or(1);
         let mut batch: Vec<Access> = Vec::with_capacity(batch_len);
 
+        // raw (bp-promoload): PAPER_BENCH_RAW=1 -- this thread only frames + checksums the records; the clients
+        // decode them (`ClientEvent::Raw`). Same records, order, batches and CRC as the loop below.
+        let raw_feed = matches!(source, TraceSource::Path(_))
+            && std::env::var("PAPER_BENCH_RAW").is_ok_and(|v| v.trim() == "1")
+            && !args.native_time
+            && batch_len > 1;
+        let accesses: Box<dyn Iterator<Item = Access>> = if raw_feed {
+            let TraceSource::Path(path) = source else { unreachable!() };
+            eprintln!("BENCHRAW on: batch={batch_len} (records framed + checksummed on the replay thread, decoded on the clients)");
+            let fed = trace_source::raw_v2_feed(path, args.trace_limit, batch_len, &mut |buf, n| {
+                // No progress ticks here: the loop's end-of-run remainder tick would then overrun the finished bar
+                // (kwik panics "Progress bar has been stopped"); the bar just stays at 0 in this mode.
+                sender.send(ClientEvent::Raw(buf, n)).expect("Could not send raw batch to client.");
+            }).unwrap_or_else(|err| panic!("raw feed: {err}"));
+            match fed {
+                Some(count) => {
+                    replayed = count;
+                    Box::new(std::iter::empty())
+                },
+                None => panic!("PAPER_BENCH_RAW=1 needs a v2 trace file"),
+            }
+        } else {
+            accesses
+        };
+
         for mut access in accesses {
             if args.native_time {
                 let prev_timestamp = prev_access_timestamp.unwrap_or(access.timestamp);

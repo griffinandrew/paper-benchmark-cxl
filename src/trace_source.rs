@@ -621,6 +621,75 @@ impl<R: Read> Iterator for StreamDecoder<R> {
 /// `Access::key`. The CRC is seeded with the header so that it covers the
 /// whole file, matching `Crc32`'s one-liner, and the record count is checked
 /// against the header's when the stream ends.
+/// raw (bp-promoload): the replay loop's whole job under PAPER_BENCH_RAW=1. Frames the v2 records of `path` (18
+/// fixed bytes + the key, length in fixed byte 9) into raw batches of `batch` records, hands each to `send`, and keeps
+/// the same CRC as `V2Iter` (header, then every record's bytes in file order) -- decoding is the clients' job.
+/// Stops after `limit` records if given. Prints the same "Trace stream integrity" line. `Ok(None)` for a v1 file.
+pub fn raw_v2_feed(path: &Path, limit: Option<u64>, batch: usize, send: &mut dyn FnMut(Vec<u8>, u32)) -> io::Result<Option<u64>> {
+    let info = trace_info(path)?;
+
+    if !matches!(info.format, TraceFormat::V2) {
+        return Ok(None);
+    }
+
+    let mut reader = BufReader::with_capacity(FILE_BUFFER_BYTES, File::open(path)?);
+    let mut header = [0u8; V2_HEADER_LEN];
+    reader.read_exact(&mut header)?;
+
+    let mut crc = Crc32::new();
+    crc.update(&header);
+
+    let cap = limit.map_or(info.records, |l| l.min(info.records));
+    let mut decoded: u64 = 0;
+    let mut n: u32 = 0;
+    let mut fixed = [0u8; V2_FIXED_LEN];
+    let mut buf: Vec<u8> = Vec::with_capacity(batch * 48);
+    let mut error = None;
+
+    while decoded < cap {
+        match reader.read_exact(&mut fixed) {
+            Ok(()) => {},
+            Err(err) if err.kind() == io::ErrorKind::UnexpectedEof => break,
+            Err(err) => { error = Some(err.to_string()); break; },
+        }
+
+        let at = buf.len();
+        buf.extend_from_slice(&fixed);
+        buf.resize(at + V2_FIXED_LEN + fixed[9] as usize, 0);
+
+        if let Err(err) = reader.read_exact(&mut buf[at + V2_FIXED_LEN..]) {
+            error = Some(format!("record {decoded} is cut off inside its key: {err}"));
+            buf.truncate(at);
+            break;
+        }
+
+        crc.update(&buf[at..]);
+        decoded += 1;
+        n += 1;
+
+        if n as usize == batch {
+            send(std::mem::replace(&mut buf, Vec::with_capacity(batch * 48)), n);
+            n = 0;
+        }
+    }
+
+    if n > 0 {
+        send(buf, n);
+    }
+
+    if let Some(error) = error {
+        eprintln!("\ntrace stream failed after {decoded} records: {error}");
+    }
+
+    if decoded != cap {
+        eprintln!("\ntrace ended after {decoded} records, but its header says {}", info.records);
+    }
+
+    println!("\nTrace stream integrity: {} records, crc32={:08x}", decoded, crc.finish());
+
+    Ok(Some(decoded))
+}
+
 struct V2Iter<R: Read> {
     reader: R,
     fixed: [u8; V2_FIXED_LEN],
