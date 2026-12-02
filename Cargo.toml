@@ -23,6 +23,12 @@ libc = "0.2.186"
 
 
 [features]
+# The cache crate stats-only counters (HybridStats promotions/demotions/fast_hits, MIGSTATS, gate counters).
+# OFF unless asked for: diagnostic builds add --features stats; latency comparisons build without it.
+stats = ["paper-cache/stats"]
+# pf3: the cache notes each served hit's tier in a thread-local; PAPER_BENCH_GETHIST=1 reads it after the clock
+# (no second map lookup, unlike PAPER_BENCH_DIAG=1's tier probe).
+hit_tier_tls = []
 allocator_api = []
 default = []
 all_dram = []
@@ -55,10 +61,20 @@ hybrid_s3_fifo_lazy_demotion_fast_admission_split_slow_reprieve = []
 # via LRU_LFU_PROMOTE_K (absolute frequency; default 3 -- 1 and 2 degenerate
 # to plain lru_hybrid_cache, see the backend comment).
 hybrid_lru_lfu = []
+# scratch (bp-promoload): forward the cache crate feature so a thin-header build exists
+thin_header = ["paper-cache/thin_header"]
+get_stages = ["paper-cache/get_stages"]
+mig_stages = ["paper-cache/mig_stages"]
+gate_ts = ["paper-cache/gate_ts"]
+gate_wake = ["paper-cache/gate_wake"]
+fused_thin = ["paper-cache/fused_thin"]
+merged_object_store = ["paper-cache/merged_object_store"]
+tiered_object_map = ["paper-cache/tiered_object_map"]
 
 [dependencies.paper-cache]
 git = "https://github.com/griffinandrew/paper-cache-cxl"
-rev = "6baac10782f755b713226c406b8a316a28933908"
+rev = "b7ba8a67dfcb7f1efb64df6f81e3338659c50138"
+# built on cxl as path = "/home/heyrichg/paper-cache-run/bp-promoload/cache_cpcb"
 
 #git = "ssh://git@github.com/griffinandrew/paper-cache-cxl.git"
 

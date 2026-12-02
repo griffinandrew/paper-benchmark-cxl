@@ -955,10 +955,10 @@ fn main() {
         let mut prev_access_timestamp: Option<u64> = None;
         let mut replayed: u64 = 0;
 
-        // PAPER_BENCH_BATCH=<n> (n > 1): hand records to the clients in runs of n. One channel hand-off per record
-        // capped small-object replays near 0.95M records/s at 8 clients (a futex/yield storm on the
-        // `bounded(clients)` channel). The global record order is kept; only the interleaving across clients
-        // coarsens to runs of n. Off with --native-time, whose per-record sleeps need one record at a time.
+        // SCRATCH (bp-promoload): one channel hand-off per record capped small-object
+        // replays near 0.95M records/s at 8 clients (futex/yield storm on a
+        // `bounded(clients)` channel). Batching keeps the global record order;
+        // only the interleaving across clients coarsens to runs of `batch_len`.
         let batch_len: usize = std::env::var("PAPER_BENCH_BATCH").ok()
             .and_then(|v| v.parse().ok()).filter(|&n: &usize| n > 1 && !args.native_time).unwrap_or(1);
         let mut batch: Vec<Access> = Vec::with_capacity(batch_len);
@@ -1067,8 +1067,13 @@ fn main() {
         eprintln!("{jemalloc_stats}");
     }
 
+    // pf3: GETHIST prints whenever anything was recorded (PAPER_BENCH_GETHIST=1 or PAPER_BENCH_DIAG=1), not only
+    // with the DIAG sampler.
+    crate::cache_backend::gethist_report();
+
     if let Some(jem_sampler) = jem_sampler {
         crate::cache_backend::tierlat_report();
+        crate::cache_backend::setlat_report();
         jem_stop.store(true, std::sync::atomic::Ordering::Relaxed);
         let _ = jem_sampler.join();
         jemarena::sample(jem_t0.elapsed().as_millis(), true);

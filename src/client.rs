@@ -237,8 +237,9 @@ pub enum ClientType {
 pub enum ClientEvent {
     Ping,
     Access(Access),
-    /// `PAPER_BENCH_BATCH=<n>` (n > 1): a run of n consecutive trace records for one client, in one channel
-    /// slot instead of n.
+    // SCRATCH (bp-promoload): PAPER_BENCH_BATCH > 1 hands records out in runs
+    // of consecutive accesses, so a client takes one channel slot per run
+    // instead of per record.
     Batch(Vec<Access>),
 }
 
@@ -301,31 +302,38 @@ impl BenchmarkClient {
         let max_wait = Duration::from_secs(20);
 
         let mut accesses_handled: u64 = 0;
+        // SCRATCH (bp-promoload): open-loop pacing, off unless PAPER_BENCH_CLIENT_RATE is set (see `Pacer`).
+        let mut pacer = Pacer::from_env();
 
         while let Ok(event) = self.events.recv_timeout(max_wait) {
             match event {
                 ClientEvent::Ping => self.handle_ping()?,
                 ClientEvent::Access(access) => {
+                    let due = pacer.wait();
                     // Say WHY the client stops: the error was otherwise dropped silently and
                     // main then panicked on the closed channel. No effect on a run that does not fail.
                     if let Err(e) = self.handle_access(access) {
                         eprintln!("CLIENT ERROR after {accesses_handled} accesses: {e} / {e:?}");
                         return Err(e);
                     }
+                    pacer.done(due);
                     accesses_handled += 1;
                 },
                 ClientEvent::Batch(batch) => {
                     for access in batch {
+                        let due = pacer.wait();
                         if let Err(e) = self.handle_access(access) {
                             eprintln!("CLIENT ERROR after {accesses_handled} accesses: {e} / {e:?}");
                             return Err(e);
                         }
+                        pacer.done(due);
                         accesses_handled += 1;
                     }
                 },
             }
         }
 
+        pacer.finish();
         Ok(self.stats.clone())
     }
 
@@ -480,9 +488,19 @@ impl BenchmarkClient {
                 let tl_ns = get_start_time.elapsed().as_nanos() as u64;
                 self.stats.store_get_time(get_start_time);
 
+                // pf3 (`PAPER_BENCH_GETHIST=1`): per-tier hit histogram from the cache's thread-local tier note.
+                if crate::cache_backend::gethist_enabled() {
+                    crate::cache_backend::gethist_record(crate::cache_backend::last_hit_kind(), tl_ns);
+                }
+
                 // DIAGNOSTIC (`PAPER_BENCH_DIAG=1`): tier probe AFTER the clock stopped.
                 if crate::cache_backend::diag_enabled() {
-                    crate::cache_backend::tierlat_record(self.client.tier_fast(access.key.as_bytes()), value.len(), tl_ns);
+                    let tier = self.client.tier_fast(access.key.as_bytes());
+                    crate::cache_backend::tierlat_record(tier, value.len(), tl_ns);
+                    // pf2: per-tier GET-hit latency histogram (quarter-octave buckets), unless GETHIST records it.
+                    if !crate::cache_backend::gethist_enabled() {
+                        crate::cache_backend::gethist_record(match tier { Some(true) => 0, Some(false) => 1, None => 2 }, tl_ns);
+                    }
                 }
 
                 let value: Vec<u8> = value;
@@ -495,6 +513,12 @@ impl BenchmarkClient {
             },
 
             Ok(None) => {
+                // pf2 (`PAPER_BENCH_DIAG=1`): the missing GET's own latency (not in the GET stats, which time hits only).
+                if crate::cache_backend::gethist_enabled() || crate::cache_backend::diag_enabled() {
+                    crate::cache_backend::gethist_record(3, get_start_time.elapsed().as_nanos() as u64);
+                    crate::cache_backend::clear_hit_kind();
+                }
+
                 // miss -> perform set to populate backend
                 //
                 // Materialized before the clock starts -- see the note in
@@ -506,8 +530,14 @@ impl BenchmarkClient {
 
                 self.client.set(access.key.as_bytes(), value, access.ttl)?;
 
+                let sl_ns = set_start_time.elapsed().as_nanos() as u64;
                 self.stats.store_set_time(set_start_time);
                 self.stats.store_set_size(size);
+
+                // SCRATCH (bp-promoload): SET latency by the tier the value was built in, probed after the clock stopped.
+                if crate::cache_backend::diag_enabled() {
+                    crate::cache_backend::setlat_record(self.client.tier_fast(access.key.as_bytes()), size as usize, sl_ns);
+                }
             },
 
             Err(err) => {
@@ -550,4 +580,200 @@ thread_local! {
 fn use_get_into() -> bool {
     static FLAG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *FLAG.get_or_init(|| std::env::var("USE_GET_INTO").map(|v| v == "1").unwrap_or(false))
+}
+
+
+// SCRATCH (bp-promoload): open-loop pacing. With PAPER_BENCH_CLIENT_RATE=<ops/s>, this client starts access i at
+// t0 + i/rate (t0 = its first access) whatever the cache does: a slow access makes the following ones start late
+// instead of lowering the offered load. Response time = completion - scheduled start, so time spent behind schedule
+// counts (no coordinated omission). The GET/SET stats still time service only. Unset or 0: closed loop, as before.
+// Client 0 prints OPENLOOP_T every 10 s; the last client to finish prints one OPENLOOP line for all clients.
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::SeqCst};
+
+const OL_BUCKETS: usize = 200;
+static OL_HIST: [AtomicU64; OL_BUCKETS] = [const { AtomicU64::new(0) }; OL_BUCKETS];
+static OL_STARTED: AtomicUsize = AtomicUsize::new(0);
+static OL_FINISHED: AtomicUsize = AtomicUsize::new(0);
+static OL_RATE_SUM: AtomicU64 = AtomicU64::new(0);
+static OL_OPS: AtomicU64 = AtomicU64::new(0);
+static OL_RESP_SUM: AtomicU64 = AtomicU64::new(0);
+static OL_LATE_OPS: AtomicU64 = AtomicU64::new(0);
+static OL_LATE_SUM: AtomicU64 = AtomicU64::new(0);
+static OL_LATE_MAX: AtomicU64 = AtomicU64::new(0);
+static OL_SPAN_MAX: AtomicU64 = AtomicU64::new(0);
+
+/// Quarter-octave bucket of `ns` (values 0-3 get their own buckets; 4-7 start at bucket 8).
+fn ol_bucket(ns: u64) -> usize {
+    if ns < 4 {
+        return ns as usize;
+    }
+    let lz = 63 - ns.leading_zeros() as usize;
+    ((lz << 2) | ((ns >> (lz - 2)) & 3) as usize).min(OL_BUCKETS - 1)
+}
+
+/// Midpoint of bucket `b` (error at most 1/9 of the value).
+fn ol_bucket_mid(b: usize) -> u64 {
+    if b < 8 {
+        return b as u64;
+    }
+    let (lz, frac) = ((b >> 2) as u64, (b & 3) as u64);
+    let lo = (4 + frac) << (lz - 2);
+    let hi = (5 + frac) << (lz - 2);
+    (lo + hi) / 2
+}
+
+struct Pacer {
+    interval_ns: f64,
+    t0: Option<Instant>,
+    next: u64,
+    id: usize,
+    hist: Vec<u64>,
+    ops: u64,
+    resp_sum: u64,
+    late_ops: u64,
+    late_sum: u64,
+    late_max: u64,
+    last_late: u64,
+    last_done: Option<Instant>,
+    last_print: Option<Instant>,
+}
+
+impl Pacer {
+    fn from_env() -> Self {
+        let rate = std::env::var("PAPER_BENCH_CLIENT_RATE")
+            .ok()
+            .and_then(|v| v.trim().parse::<f64>().ok())
+            .filter(|r| *r > 0.0)
+            .unwrap_or(0.0);
+        let on = rate > 0.0;
+        let id = if on { OL_STARTED.fetch_add(1, SeqCst) } else { usize::MAX };
+        if on {
+            OL_RATE_SUM.fetch_add(rate as u64, SeqCst);
+            if id == 0 {
+                eprintln!("OPENLOOPCONFIG client_rate={rate}");
+            }
+        }
+        Pacer {
+            interval_ns: if on { 1e9 / rate } else { 0.0 },
+            t0: None,
+            next: 0,
+            id,
+            hist: if on { vec![0; OL_BUCKETS] } else { Vec::new() },
+            ops: 0,
+            resp_sum: 0,
+            late_ops: 0,
+            late_sum: 0,
+            late_max: 0,
+            last_late: 0,
+            last_done: None,
+            last_print: None,
+        }
+    }
+
+    /// Waits for this access's scheduled start and returns it; `None` when pacing is off.
+    #[inline]
+    fn wait(&mut self) -> Option<Instant> {
+        if self.interval_ns == 0.0 {
+            return None;
+        }
+        let t0 = *self.t0.get_or_insert_with(Instant::now);
+        let due = t0 + Duration::from_nanos((self.next as f64 * self.interval_ns) as u64);
+        self.next += 1;
+        loop {
+            let now = Instant::now();
+            if now >= due {
+                let late = (now - due).as_nanos() as u64;
+                if late > 10_000 {
+                    self.late_ops += 1;
+                }
+                self.late_sum += late;
+                self.late_max = self.late_max.max(late);
+                self.last_late = late;
+                return Some(due);
+            }
+            let rem = due - now;
+            if rem > Duration::from_micros(200) {
+                std::thread::sleep(rem - Duration::from_micros(120));
+            } else {
+                std::hint::spin_loop();
+            }
+        }
+    }
+
+    #[inline]
+    fn done(&mut self, due: Option<Instant>) {
+        let Some(due) = due else { return };
+        let now = Instant::now();
+        let ns = (now - due).as_nanos() as u64;
+        self.hist[ol_bucket(ns)] += 1;
+        self.ops += 1;
+        self.resp_sum += ns;
+        self.last_done = Some(now);
+        if self.id == 0 {
+            let lp = *self.last_print.get_or_insert(now);
+            if now - lp >= Duration::from_secs(10) {
+                self.last_print = Some(now);
+                eprintln!(
+                    "OPENLOOP_T client=0 t_s={:.1} ops={} behind_ms={:.3} late_frac={:.4}",
+                    (now - self.t0.unwrap_or(now)).as_secs_f64(),
+                    self.ops,
+                    self.last_late as f64 / 1e6,
+                    self.late_ops as f64 / self.ops as f64
+                );
+            }
+        }
+    }
+
+    fn finish(&mut self) {
+        if self.interval_ns == 0.0 {
+            return;
+        }
+        for (b, &c) in self.hist.iter().enumerate() {
+            if c > 0 {
+                OL_HIST[b].fetch_add(c, SeqCst);
+            }
+        }
+        OL_OPS.fetch_add(self.ops, SeqCst);
+        OL_RESP_SUM.fetch_add(self.resp_sum, SeqCst);
+        OL_LATE_OPS.fetch_add(self.late_ops, SeqCst);
+        OL_LATE_SUM.fetch_add(self.late_sum, SeqCst);
+        OL_LATE_MAX.fetch_max(self.late_max, SeqCst);
+        if let (Some(t0), Some(ld)) = (self.t0, self.last_done) {
+            OL_SPAN_MAX.fetch_max((ld - t0).as_nanos() as u64, SeqCst);
+        }
+        if OL_FINISHED.fetch_add(1, SeqCst) + 1 != OL_STARTED.load(SeqCst) {
+            return;
+        }
+        let ops = OL_OPS.load(SeqCst).max(1);
+        let span = OL_SPAN_MAX.load(SeqCst).max(1) as f64 / 1e9;
+        let hist: Vec<u64> = OL_HIST.iter().map(|a| a.load(SeqCst)).collect();
+        let pct = |q: f64| {
+            let want = (q * ops as f64).ceil() as u64;
+            let mut cum = 0;
+            for (b, &c) in hist.iter().enumerate() {
+                cum += c;
+                if cum >= want {
+                    return ol_bucket_mid(b);
+                }
+            }
+            ol_bucket_mid(OL_BUCKETS - 1)
+        };
+        eprintln!(
+            "OPENLOOP clients={} offered_ops_s={} ops={} span_s={:.1} achieved_ops_s={:.0} late_frac={:.4} late_mean_us={:.1} late_max_ms={:.3} resp_mean_ns={:.0} resp_p50_ns={} resp_p90_ns={} resp_p99_ns={} resp_p999_ns={} resp_p9999_ns={}",
+            OL_STARTED.load(SeqCst),
+            OL_RATE_SUM.load(SeqCst),
+            ops,
+            span,
+            ops as f64 / span,
+            OL_LATE_OPS.load(SeqCst) as f64 / ops as f64,
+            OL_LATE_SUM.load(SeqCst) as f64 / ops as f64 / 1e3,
+            OL_LATE_MAX.load(SeqCst) as f64 / 1e6,
+            OL_RESP_SUM.load(SeqCst) as f64 / ops as f64,
+            pct(0.5),
+            pct(0.9),
+            pct(0.99),
+            pct(0.999),
+            pct(0.9999)
+        );
+    }
 }

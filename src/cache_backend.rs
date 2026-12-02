@@ -415,13 +415,8 @@ impl PaperCacheBackend {
         let k_out: f64 = std::env::var("PAPER_POLICY_K_OUT")
             .ok().and_then(|v| v.parse().ok()).unwrap_or(0.5);
         let policy = match std::env::var("PAPER_POLICY").ok().as_deref() {
-            Some("fifo") => PaperPolicy::Fifo,
-            Some("lru") => PaperPolicy::Lru,
             Some("lru-compact") => PaperPolicy::LruCompact,
-            Some("lfu-compact") => PaperPolicy::LfuCompact,
-            Some("s3-fifo") | Some("s3fifo") => PaperPolicy::SThreeFifo(ratio),
-            Some("2q") | Some("two-q") => PaperPolicy::TwoQ(ratio, k_out),
-            Some("lfu") | None => PaperPolicy::Lfu,
+            Some("lfu-compact") | None => PaperPolicy::LfuCompact,
             // Everything else is handed to the library's own parser, so any
             // policy `PaperPolicy` knows is runnable by its canonical string
             // ("fifo-compact", "2q-compact-0.25-0.5", "s3-fifo-compact-0.1",
@@ -547,6 +542,16 @@ impl CacheBackend for PaperCacheBackend {
     fn cache_report(&self) -> Option<CacheReport> {
         let status = self.inner.status().ok()?;
 
+        // SCRATCH (bp-promoload): the GET path's sampled step timings (`get_stages`), outside every timed region.
+        #[cfg(feature = "get_stages")]
+        eprintln!("{}", paper_cache::get_stages::report());
+        // SCRATCH (bp-promoload): a migration's sampled step timings (`mig_stages`), outside every timed region.
+        #[cfg(feature = "mig_stages")]
+        eprintln!("{}", paper_cache::mig_stages::report());
+        // SCRATCH (bp-promoload): the bytes lane's wake-up timing (`gate_wake`).
+        #[cfg(feature = "gate_wake")]
+        eprintln!("{}", paper_cache::gate_wake::report());
+
         // One `#[cfg(any(..))]` over the hybrid features, not one arm per
         // design: `PaperCache::hybrid_stats()`/`fast_tier_size()` are single
         // methods on the shared generic `impl PaperCache<K, TieredBuffer, S>`
@@ -561,6 +566,8 @@ impl CacheBackend for PaperCacheBackend {
             // region. Dumps the whole HybridStats (PHYS peak, gate, migration and reconcile
             // counters, fast/slow hits), which the summary below does not print.
             eprintln!("HYBRIDSTATS {stats:?}");
+            #[cfg(feature = "tiered_object_map")]
+            eprintln!("SPLITSTATS {:?} map_bytes={:?}", self.inner.object_map_split_stats(), self.inner.object_map_bytes());
 
             // `hybrid_lru_sized` is the one design where `fast_tier_size()`
             // is NOT the whole DRAM budget: it means the SMALL size segment
@@ -592,7 +599,11 @@ impl CacheBackend for PaperCacheBackend {
         };
 
         #[cfg(not(any(feature = "hybrid", feature = "hybrid_lfu", feature = "hybrid_2q", feature = "hybrid_2q_fast_admission", feature = "hybrid_2q_fast_admission_reprieve", feature = "hybrid_fifo", feature = "hybrid_lru_sized", feature = "hybrid_s3_fifo", feature = "hybrid_2q_ghost", feature = "hybrid_s3_fifo_ghost", feature = "hybrid_s3_fifo_ghost_lazy_demotion", feature = "hybrid_s3_fifo_ghost_lazy_demotion_fast_admission", feature = "hybrid_s3_fifo_ghost_lazy_demotion_fast_admission_midpoint", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_midpoint_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_reprieve", feature = "hybrid_s3_fifo_lazy_demotion_fast_admission_split_slow_reprieve", feature = "hybrid_lru_lfu")))]
-        let (fast_tier_bytes, hybrid) = (None, None);
+        let (fast_tier_bytes, hybrid) = {
+            // SCRATCH (bp-promoload): the flat byte gate's counters (`PAPER_FLAT_GATE`), outside every timed region.
+            eprintln!("{}", self.inner.flat_gate_stats());
+            (None, None)
+        };
 
         Some(CacheReport {
             policy: status.policy().to_string(),
@@ -693,6 +704,129 @@ pub fn tierlat_record(fast: Option<bool>, len: usize, ns: u64) {
 
     if ns >= 1000 {
         TL_SLOW1US[i].fetch_add(1, Relaxed);
+    }
+}
+
+/// SCRATCH (bp-promoload): SET latency by built tier and value size, like `tierlat_record`.
+static SL_SUM: [std::sync::atomic::AtomicU64; 96] = [const { std::sync::atomic::AtomicU64::new(0) }; 96];
+static SL_N: [std::sync::atomic::AtomicU64; 96] = [const { std::sync::atomic::AtomicU64::new(0) }; 96];
+
+pub fn setlat_record(fast: Option<bool>, len: usize, ns: u64) {
+    use std::sync::atomic::Ordering::Relaxed;
+    let tier = match fast {
+        Some(true) => 0,
+        Some(false) => 1,
+        None => 2,
+    };
+    let bucket = (63 - (len.max(1) as u64).leading_zeros()) as usize;
+    let i = tier * 32 + bucket.min(31);
+    SL_SUM[i].fetch_add(ns, Relaxed);
+    SL_N[i].fetch_add(1, Relaxed);
+}
+
+pub fn setlat_report() {
+    use std::sync::atomic::Ordering::Relaxed;
+    for tier in 0..3 {
+        let name = ["fast", "slow", "unknown"][tier];
+        for bucket in 0..32 {
+            let i = tier * 32 + bucket;
+            let n = SL_N[i].load(Relaxed);
+            if n == 0 {
+                continue;
+            }
+            eprintln!("SETLAT tier={name} size_lo={} n={n} mean_ns={:.1}", 1u64 << bucket, SL_SUM[i].load(Relaxed) as f64 / n as f64);
+        }
+    }
+}
+
+/// pf2 (`PAPER_BENCH_DIAG=1`): GET latency histograms, quarter-octave buckets (index 4*floor(log2 ns) + the next
+/// two bits), by outcome: 0 fast hit, 1 slow hit, 2 hit of unknown tier, 3 miss (the GET that returned None).
+/// pf3: one histogram per recording thread (written by that thread only, plain load + store), summed at the report.
+struct GhLocal {
+    h: [[std::sync::atomic::AtomicU64; 256]; 4],
+    sum: [std::sync::atomic::AtomicU64; 4],
+}
+
+static GH_REG: std::sync::Mutex<Vec<&'static GhLocal>> = std::sync::Mutex::new(Vec::new());
+
+thread_local! {
+    static GH_LOCAL: &'static GhLocal = {
+        let l: &'static GhLocal = Box::leak(Box::new(GhLocal {
+            h: [const { [const { std::sync::atomic::AtomicU64::new(0) }; 256] }; 4],
+            sum: [const { std::sync::atomic::AtomicU64::new(0) }; 4],
+        }));
+        GH_REG.lock().unwrap().push(l);
+        l
+    };
+}
+
+/// pf3 (`PAPER_BENCH_GETHIST=1`): per-outcome GET histograms WITHOUT the DIAG tier probe. The hit's tier comes from
+/// the cache's thread-local (`hit_tier_tls` build); without that feature every hit is "unknown".
+pub fn gethist_enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+
+    *ON.get_or_init(|| std::env::var("PAPER_BENCH_GETHIST").is_ok_and(|v| v == "1"))
+}
+
+/// pf3: the outcome kind of the hit this thread just got (0 fast, 1 slow, 2 unknown), clearing the cache's note.
+#[inline]
+pub fn last_hit_kind() -> usize {
+    // cache_wt has no hit_tier_tls note: every hit is unknown (GETHIST unused in wt runs).
+    2
+}
+
+/// pf3: clears the cache's per-thread hit note (after a miss).
+#[inline]
+pub fn clear_hit_kind() {
+    // cache_wt: no per-thread hit note to clear.
+}
+
+pub fn gethist_record(kind: usize, ns: u64) {
+    use std::sync::atomic::Ordering::Relaxed;
+    let ns = ns.max(1);
+    let lg = 63 - ns.leading_zeros() as usize;
+    let sub = if lg >= 2 { ((ns >> (lg - 2)) & 3) as usize } else { 0 };
+    GH_LOCAL.with(|l| {
+        let c = &l.h[kind][(lg * 4 + sub).min(255)];
+        c.store(c.load(Relaxed) + 1, Relaxed);
+        let s = &l.sum[kind];
+        s.store(s.load(Relaxed) + ns, Relaxed);
+    });
+}
+
+/// The lower bound of quarter-octave bucket `i`.
+fn gethist_lo(i: usize) -> u64 {
+    let (lg, sub) = (i / 4, (i % 4) as u64);
+    if lg >= 2 { (1u64 << lg) + sub * (1u64 << (lg - 2)) } else { 1u64 << lg }
+}
+
+pub fn gethist_report() {
+    use std::sync::atomic::Ordering::Relaxed;
+    let reg = GH_REG.lock().unwrap();
+    for kind in 0..4 {
+        let h: Vec<u64> = (0..256).map(|i| reg.iter().map(|l| l.h[kind][i].load(Relaxed)).sum()).collect();
+        let gsum: u64 = reg.iter().map(|l| l.sum[kind].load(Relaxed)).sum();
+        let n: u64 = h.iter().sum();
+        if n == 0 {
+            continue;
+        }
+        let pct = |q: f64| {
+            let want = ((n as f64) * q).ceil().max(1.0) as u64;
+            let mut acc = 0;
+            for (i, c) in h.iter().enumerate() {
+                acc += c;
+                if acc >= want {
+                    return gethist_lo(i);
+                }
+            }
+            0
+        };
+        eprintln!(
+            "GETHIST kind={} n={n} mean_ns={:.1} p50_lo={} p90_lo={} p99_lo={} p999_lo={} p9999_lo={}",
+            ["fast", "slow", "unknown", "miss"][kind],
+            gsum as f64 / n as f64,
+            pct(0.5), pct(0.9), pct(0.99), pct(0.999), pct(0.9999),
+        );
     }
 }
 
