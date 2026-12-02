@@ -175,6 +175,59 @@ impl Crc32 {
     }
 }
 
+/// ioc: reset to the empty message (an I/O thread reuses one `Crc32`, tables and all, for every block).
+impl Crc32 {
+    fn reset(&mut self) {
+        self.value = 0xFFFF_FFFF;
+    }
+}
+
+/// ioc: zlib's crc32_combine for the IEEE CRC above: `crc32(A ++ B)` from `crc32(A)`, `crc32(B)` and `len(B)`.
+/// `multmodp` multiplies two polynomials mod P (reflected); `X2N[k]` = x^(2^k) mod P.
+const CRC_POLY: u32 = 0xEDB8_8320;
+
+fn crc_multmodp(a: u32, mut b: u32) -> u32 {
+    let mut m: u32 = 1 << 31;
+    let mut p: u32 = 0;
+    loop {
+        if a & m != 0 {
+            p ^= b;
+            if a & (m - 1) == 0 {
+                break;
+            }
+        }
+        m >>= 1;
+        b = if b & 1 != 0 { (b >> 1) ^ CRC_POLY } else { b >> 1 };
+    }
+    p
+}
+
+fn crc_x2n_table() -> [u32; 32] {
+    let mut t = [0u32; 32];
+    let mut p: u32 = 1 << 30; // x^1
+    t[0] = p;
+    for e in t.iter_mut().skip(1) {
+        p = crc_multmodp(p, p);
+        *e = p;
+    }
+    t
+}
+
+fn crc32_combine(x2n: &[u32; 32], crc1: u32, crc2: u32, len2: u64) -> u32 {
+    // x^(8*len2) mod P
+    let mut n = len2;
+    let mut k: usize = 3;
+    let mut p: u32 = 1 << 31; // x^0
+    while n != 0 {
+        if n & 1 != 0 {
+            p = crc_multmodp(x2n[k & 31], p);
+        }
+        n >>= 1;
+        k += 1;
+    }
+    crc_multmodp(p, crc1) ^ crc2
+}
+
 /// Where to read the access stream from.
 pub enum TraceSource {
     /// A local trace file — the original behavior, still the default.
@@ -667,8 +720,10 @@ pub fn readahead_config() -> Option<ReadAheadCfg> {
 /// rah: the trace read by `threads` threads of its own, `block` bytes at a time: thread k reads blocks k, k+threads,
 /// ... at their offsets, up to `depth` ahead each, and drops each block's pages from the page cache once copied.
 /// Reads hand out the blocks' bytes in file order (block j from thread j % threads).
+/// ioc: with `crc_io` each I/O thread also CRCs its blocks, and the reader combines them in file order
+/// (`crc_combined`); `avail` / `consume` let the framer work on the current block in place.
 pub struct ReadAhead {
-    rxs: Vec<std::sync::mpsc::Receiver<io::Result<Vec<u8>>>>,
+    rxs: Vec<std::sync::mpsc::Receiver<io::Result<(Vec<u8>, u32)>>>,
     next: usize,
     cur: Vec<u8>,
     pos: usize,
@@ -677,15 +732,24 @@ pub struct ReadAhead {
     bytes: u64,
     waited: std::time::Duration,
     io_ns: std::sync::Arc<std::sync::atomic::AtomicU64>,
+    crc_io: bool,
+    crc_ns: std::sync::Arc<std::sync::atomic::AtomicU64>,
+    crc_comb: u32,
+    x2n: [u32; 32],
 }
 
 impl ReadAhead {
     pub fn open(path: &Path, cfg: ReadAheadCfg) -> io::Result<Self> {
+        Self::open_with(path, cfg, false)
+    }
+
+    pub fn open_with(path: &Path, cfg: ReadAheadCfg, crc_io: bool) -> io::Result<Self> {
         use std::os::fd::AsRawFd;
         use std::os::unix::fs::FileExt;
 
         let file = std::sync::Arc::new(File::open(path)?);
         let io_ns = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
+        let crc_ns = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
         unsafe {
             libc::posix_fadvise(file.as_raw_fd(), 0, 0, libc::POSIX_FADV_SEQUENTIAL);
         }
@@ -700,10 +764,11 @@ impl ReadAhead {
 
         let mut rxs = Vec::with_capacity(cfg.threads);
         for k in 0..cfg.threads {
-            let (tx, rx) = std::sync::mpsc::sync_channel::<io::Result<Vec<u8>>>(cfg.depth);
+            let (tx, rx) = std::sync::mpsc::sync_channel::<io::Result<(Vec<u8>, u32)>>(cfg.depth);
             rxs.push(rx);
             let file = file.clone();
             let io_ns = io_ns.clone();
+            let crc_ns = crc_ns.clone();
             let cpus = cfg.cpus.clone();
             let (block, stride) = (cfg.block, cfg.threads);
             thread::Builder::new().name(format!("trace-io{k}")).spawn(move || {
@@ -719,6 +784,7 @@ impl ReadAhead {
                     }
                 }
                 let fd = file.as_raw_fd();
+                let mut crc = Crc32::new();
                 let mut idx = k;
                 loop {
                     let t0 = std::time::Instant::now();
@@ -741,13 +807,21 @@ impl ReadAhead {
                             libc::posix_fadvise(fd, off as libc::off_t, n as libc::off_t, libc::POSIX_FADV_DONTNEED);
                         }
                     }
+                    let mut bcrc = 0u32;
+                    if crc_io && n > 0 {
+                        let t1 = std::time::Instant::now();
+                        crc.reset();
+                        crc.update(&buf[..n]);
+                        bcrc = crc.finish();
+                        crc_ns.fetch_add(t1.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
+                    }
                     io_ns.fetch_add(t0.elapsed().as_nanos() as u64, std::sync::atomic::Ordering::Relaxed);
                     if n == 0 {
                         return;
                     }
                     buf.truncate(n);
                     let last = n < block;
-                    if tx.send(Ok(buf)).is_err() || last {
+                    if tx.send(Ok((buf, bcrc))).is_err() || last {
                         return;
                     }
                     idx += stride;
@@ -755,7 +829,74 @@ impl ReadAhead {
             })?;
         }
 
-        Ok(Self { rxs, next: 0, cur: Vec::new(), pos: 0, done: false, blocks: 0, bytes: 0, waited: Default::default(), io_ns })
+        Ok(Self {
+            rxs,
+            next: 0,
+            cur: Vec::new(),
+            pos: 0,
+            done: false,
+            blocks: 0,
+            bytes: 0,
+            waited: Default::default(),
+            io_ns,
+            crc_io,
+            crc_ns,
+            crc_comb: 0,
+            x2n: crc_x2n_table(),
+        })
+    }
+
+    /// Makes the next block current. `Ok(false)` at the end of the file.
+    fn next_block(&mut self) -> io::Result<bool> {
+        if self.done {
+            return Ok(false);
+        }
+        let t0 = std::time::Instant::now();
+        let got = self.rxs[self.next % self.rxs.len()].recv();
+        self.waited += t0.elapsed();
+        match got {
+            Ok(Ok((b, bcrc))) => {
+                self.next += 1;
+                self.blocks += 1;
+                self.bytes += b.len() as u64;
+                if self.crc_io {
+                    self.crc_comb = crc32_combine(&self.x2n, self.crc_comb, bcrc, b.len() as u64);
+                }
+                let short = b.len() == 0;
+                self.cur = b;
+                self.pos = 0;
+                if short {
+                    self.done = true;
+                }
+                Ok(true)
+            },
+            Ok(Err(e)) => Err(e),
+            // The thread holding block `next` has stopped without it: the file ended before it.
+            Err(_) => {
+                self.done = true;
+                Ok(false)
+            },
+        }
+    }
+
+    /// ioc: the unread bytes of the current block (the next block once this one is used up); empty at the end.
+    fn avail(&mut self) -> io::Result<&[u8]> {
+        while self.pos >= self.cur.len() {
+            if !self.next_block()? {
+                return Ok(&[]);
+            }
+        }
+        Ok(&self.cur[self.pos..])
+    }
+
+    /// ioc: marks `n` bytes of `avail` read.
+    fn consume(&mut self, n: usize) {
+        self.pos += n;
+    }
+
+    /// ioc: CRC32 of every byte the I/O threads have handed over so far, in file order.
+    fn crc_combined(&self) -> u32 {
+        self.crc_comb
     }
 }
 
@@ -765,30 +906,8 @@ impl Read for ReadAhead {
             return Ok(0);
         }
         while self.pos >= self.cur.len() {
-            if self.done {
+            if !self.next_block()? {
                 return Ok(0);
-            }
-            let t0 = std::time::Instant::now();
-            let got = self.rxs[self.next % self.rxs.len()].recv();
-            self.waited += t0.elapsed();
-            match got {
-                Ok(Ok(b)) => {
-                    self.next += 1;
-                    self.blocks += 1;
-                    self.bytes += b.len() as u64;
-                    let short = b.len() == 0;
-                    self.cur = b;
-                    self.pos = 0;
-                    if short {
-                        self.done = true;
-                    }
-                },
-                Ok(Err(e)) => return Err(e),
-                // The thread holding block `next` has stopped without it: the file ended before it.
-                Err(_) => {
-                    self.done = true;
-                    return Ok(0);
-                },
             }
         }
         let n = out.len().min(self.cur.len() - self.pos);
@@ -807,7 +926,154 @@ impl Drop for ReadAhead {
             self.waited.as_secs_f64(),
             self.io_ns.load(std::sync::atomic::Ordering::Relaxed) as f64 / 1e9
         );
+        if self.crc_io {
+            eprintln!(
+                "IOCRC stats: io_crc_s={:.3} (block checksums on the I/O threads)",
+                self.crc_ns.load(std::sync::atomic::Ordering::Relaxed) as f64 / 1e9
+            );
+        }
     }
+}
+
+/// ioc: PAPER_BENCH_IO_CRC=1 -- `raw_v2_feed` with the checksum on the I/O threads and the records framed in place
+/// (see patch_ioc.py). The whole trace only; same records, order, batches and printed CRC as `raw_v2_feed`.
+fn raw_v2_feed_ioc(path: &Path, records: u64, cfg: ReadAheadCfg, batch: usize, verify: bool, send: &mut dyn FnMut(Vec<u8>, u32)) -> io::Result<Option<u64>> {
+    let mut ra = ReadAhead::open_with(path, cfg, true)?;
+    eprintln!("IOCRC on: block checksums on the I/O threads, combined in file order; records framed in place (verify={verify})");
+
+    let mut header = [0u8; V2_HEADER_LEN];
+    ra.read_exact(&mut header)?;
+
+    let mut vcrc = if verify {
+        let mut c = Crc32::new();
+        c.update(&header);
+        Some(c)
+    } else {
+        None
+    };
+
+    let cap = records;
+    let mut decoded: u64 = 0;
+    let mut n: u32 = 0;
+    let mut fixed = [0u8; V2_FIXED_LEN];
+    let mut buf: Vec<u8> = Vec::with_capacity(batch * 48);
+    let mut error = None;
+    let mut straddled: u64 = 0;
+
+    while decoded < cap {
+        let want = ((batch - n as usize) as u64).min(cap - decoded) as usize;
+
+        // Whole records inside the current block: walk their lengths, then copy the run with one memcpy.
+        let (off, mut k) = {
+            let avail = match ra.avail() {
+                Ok(a) => a,
+                Err(err) => {
+                    error = Some(err.to_string());
+                    break;
+                },
+            };
+            if avail.is_empty() {
+                break;
+            }
+            let mut off = 0usize;
+            let mut k = 0usize;
+            while k < want && off + V2_FIXED_LEN <= avail.len() {
+                let rl = V2_FIXED_LEN + avail[off + 9] as usize;
+                if off + rl > avail.len() {
+                    break;
+                }
+                off += rl;
+                k += 1;
+            }
+            if k > 0 {
+                buf.extend_from_slice(&avail[..off]);
+            }
+            (off, k)
+        };
+
+        if k > 0 {
+            ra.consume(off);
+        } else {
+            // One record across two blocks: the old way.
+            match ra.read_exact(&mut fixed) {
+                Ok(()) => {},
+                Err(err) if err.kind() == io::ErrorKind::UnexpectedEof => break,
+                Err(err) => {
+                    error = Some(err.to_string());
+                    break;
+                },
+            }
+            let at = buf.len();
+            buf.extend_from_slice(&fixed);
+            buf.resize(at + V2_FIXED_LEN + fixed[9] as usize, 0);
+            if let Err(err) = ra.read_exact(&mut buf[at + V2_FIXED_LEN..]) {
+                error = Some(format!("record {decoded} is cut off inside its key: {err}"));
+                buf.truncate(at);
+                break;
+            }
+            k = 1;
+            straddled += 1;
+        }
+
+        decoded += k as u64;
+        n += k as u32;
+
+        if n as usize == batch {
+            if let Some(c) = vcrc.as_mut() {
+                c.update(&buf);
+            }
+            send(std::mem::replace(&mut buf, Vec::with_capacity(batch * 48)), n);
+            n = 0;
+        }
+    }
+
+    if n > 0 {
+        if let Some(c) = vcrc.as_mut() {
+            c.update(&buf);
+        }
+        send(buf, n);
+    }
+
+    // The bytes after the last record (none in a well-formed file) are in the I/O threads' CRC: count them.
+    let mut extra: u64 = 0;
+    let mut tmp = [0u8; 4096];
+    loop {
+        match ra.read(&mut tmp) {
+            Ok(0) => break,
+            Ok(m) => extra += m as u64,
+            Err(err) => {
+                error.get_or_insert(err.to_string());
+                break;
+            },
+        }
+    }
+    if extra > 0 {
+        eprintln!("IOCRC WARNING: {extra} bytes after the last record; the checksum covers them, the old feed's did not");
+    }
+
+    if let Some(error) = error {
+        eprintln!("\ntrace stream failed after {decoded} records: {error}");
+    }
+
+    if decoded != cap {
+        eprintln!("\ntrace ended after {decoded} records, but its header says {}", records);
+    }
+
+    let crc = ra.crc_combined();
+    eprintln!("IOCRC done: records={decoded} straddled={straddled} extra_bytes={extra}");
+    if let Some(c) = vcrc {
+        let old = c.finish();
+        eprintln!(
+            "IOCRC verify: replay-thread crc32={:08x} io crc32={:08x} {}",
+            old,
+            crc,
+            if old == crc { "match" } else { "MISMATCH" }
+        );
+    }
+
+    println!("\nTrace stream integrity: {} records, crc32={:08x}", decoded, crc);
+
+    Ok(Some(decoded))
 }
 
 pub fn raw_v2_feed(path: &Path, limit: Option<u64>, batch: usize, send: &mut dyn FnMut(Vec<u8>, u32)) -> io::Result<Option<u64>> {
@@ -815,6 +1081,18 @@ pub fn raw_v2_feed(path: &Path, limit: Option<u64>, batch: usize, send: &mut dyn
 
     if !matches!(info.format, TraceFormat::V2) {
         return Ok(None);
+    }
+
+    // ioc: PAPER_BENCH_IO_CRC=1 -- checksum on the I/O threads, records framed in place (whole trace, read-ahead on).
+    if std::env::var("PAPER_BENCH_IO_CRC").is_ok_and(|v| v.trim() == "1") {
+        let verify = std::env::var("PAPER_BENCH_IO_CRC_VERIFY").is_ok_and(|v| v.trim() == "1");
+        match readahead_config() {
+            None => eprintln!("IOCRC WARNING: needs PAPER_BENCH_READAHEAD; the checksum stays on the replay thread"),
+            Some(_) if limit.is_some_and(|l| l < info.records) => {
+                eprintln!("IOCRC WARNING: --trace-limit cuts the trace; the checksum stays on the replay thread")
+            },
+            Some(cfg) => return raw_v2_feed_ioc(path, info.records, cfg, batch, verify, send),
+        }
     }
 
     let mut reader: Box<dyn Read> = match readahead_config() {
