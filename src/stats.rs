@@ -52,6 +52,12 @@ pub struct Stats {
 	get_total_size: u64,
 	set_total_size: u64,
 
+	/// exm (2026-12-08): the exact sum of every operation's latency, in ns. The reported mean is this over the true
+	/// count; the reservoirs above are only for the percentiles (a 100,000-sample mean moved 2-20% between runs).
+	get_ns_sum: u128,
+	set_ns_sum: u128,
+	ping_ns_sum: u128,
+
 	/// Uniform reservoir of returned GET sizes (Algorithm R, same cap as the
 	/// latency reservoirs). A mean size is misleading on skewed traces --
 	/// cluster13 is p50 123 B against a mean 5,606 B -- so the percentiles are
@@ -192,13 +198,21 @@ impl Stats {
 	pub fn store_ping_time(&mut self, instant: Instant) {
 		self.ping_seen += 1;
 		let seen = self.ping_seen;
-		self.record((instant, instant.elapsed()), seen, SampleTarget::Ping);
+		let took = instant.elapsed();
+
+		// exm: every operation counts toward the exact mean; the reservoir below is a sample for the percentiles.
+		self.ping_ns_sum += took.as_nanos();
+		self.record((instant, took), seen, SampleTarget::Ping);
 	}
 
 	pub fn store_get_time(&mut self, instant: Instant) {
 		self.get_seen += 1;
 		let seen = self.get_seen;
-		self.record((instant, instant.elapsed()), seen, SampleTarget::Get);
+		let took = instant.elapsed();
+
+		// exm: every operation counts toward the exact mean; the reservoir below is a sample for the percentiles.
+		self.get_ns_sum += took.as_nanos();
+		self.record((instant, took), seen, SampleTarget::Get);
 	}
 
 	pub fn store_get_size(&mut self, size: u64) {
@@ -249,7 +263,11 @@ impl Stats {
 	pub fn store_set_time(&mut self, instant: Instant) {
 		self.set_seen += 1;
 		let seen = self.set_seen;
-		self.record((instant, instant.elapsed()), seen, SampleTarget::Set);
+		let took = instant.elapsed();
+
+		// exm: every operation counts toward the exact mean; the reservoir below is a sample for the percentiles.
+		self.set_ns_sum += took.as_nanos();
+		self.record((instant, took), seen, SampleTarget::Set);
 	}
 
 	pub fn store_set_size(&mut self, size: u64) {
@@ -257,11 +275,11 @@ impl Stats {
 	}
 
 	pub fn print_ping_stats(&self) {
-		print_stats("PING", &self.ping_latencies, self.ping_seen);
+		print_stats("PING", &self.ping_latencies, self.ping_seen, self.ping_ns_sum);
 	}
 
 	pub fn print_get_stats(&self) {
-		print_stats("GET", &self.get_latencies, self.get_seen);
+		print_stats("GET", &self.get_latencies, self.get_seen, self.get_ns_sum);
 
 		if self.get_latencies.is_empty() {
 			return;
@@ -306,7 +324,11 @@ impl Stats {
 		// directly -- summing a 1-in-100 sample and dividing the *full*
 		// byte total by it would report 100x the real bandwidth. With
 		// sampling off these are identical.
-		let total_time = estimated_total_time(&self.get_latencies, self.get_seen);
+		// exm: the exact total when it was kept.
+		let total_time = match self.get_ns_sum > 0 {
+			true => Duration::from_nanos(self.get_ns_sum as u64),
+			false => estimated_total_time(&self.get_latencies, self.get_seen),
+		};
 		let bandwidth = self.get_total_size as f64 / total_time.as_secs_f64();
 
 		println!(
@@ -317,7 +339,7 @@ impl Stats {
 	}
 
 	pub fn print_set_stats(&self) {
-		print_stats("SET", &self.set_latencies, self.set_seen);
+		print_stats("SET", &self.set_latencies, self.set_seen, self.set_ns_sum);
 
 		if self.set_latencies.is_empty() {
 			return;
@@ -331,7 +353,11 @@ impl Stats {
 			fmt::number(avg_size),
 		);
 
-		let total_time = estimated_total_time(&self.set_latencies, self.set_seen);
+		// exm: the exact total when it was kept.
+		let total_time = match self.set_ns_sum > 0 {
+			true => Duration::from_nanos(self.set_ns_sum as u64),
+			false => estimated_total_time(&self.set_latencies, self.set_seen),
+		};
 		let bandwidth = self.set_total_size as f64 / total_time.as_secs_f64();
 
 		println!(
@@ -546,6 +572,11 @@ impl AddAssign for Stats {
 		self.get_seen += rhs.get_seen;
 		self.set_seen += rhs.set_seen;
 
+		// exm: the exact latency totals add like the counts.
+		self.ping_ns_sum += rhs.ping_ns_sum;
+		self.get_ns_sum += rhs.get_ns_sum;
+		self.set_ns_sum += rhs.set_ns_sum;
+
 		if self.max_samples == 0 {
 			self.max_samples = rhs.max_samples;
 		}
@@ -598,7 +629,7 @@ pub struct OpSummary {
 /// `true_count` is the real number of operations; `times` may be a bounded
 /// sample of them. Latency statistics come from the sample, the reported
 /// count never does -- see `Stats::max_samples`.
-fn summarize(times: &[(Instant, Duration)], total_bytes: u64, true_count: u64) -> OpSummary {
+fn summarize(times: &[(Instant, Duration)], total_bytes: u64, true_count: u64, exact_ns: u128) -> OpSummary {
 	if times.is_empty() {
 		return OpSummary::default();
 	}
@@ -609,7 +640,11 @@ fn summarize(times: &[(Instant, Duration)], total_bytes: u64, true_count: u64) -
 		.collect::<Vec<_>>();
 
 	let count = true_count;
-	let mean_ns = latencies.iter().sum::<f64>() / latencies.len() as f64;
+	// exm: the exact mean over every operation when the total was kept; the sample's mean otherwise.
+	let mean_ns = match exact_ns > 0 && true_count > 0 {
+		true => exact_ns as f64 / true_count as f64,
+		false => latencies.iter().sum::<f64>() / latencies.len() as f64,
+	};
 	let p100_ns = latencies.iter().copied().fold(0.0_f64, f64::max);
 
 	// Wall span the samples cover. Reservoir sampling keeps a spread across the
@@ -649,12 +684,12 @@ fn summarize(times: &[(Instant, Duration)], total_bytes: u64, true_count: u64) -
 impl Stats {
 	/// Same GET numbers `print_get_stats` prints, as scalars.
 	pub fn get_summary(&self) -> OpSummary {
-		summarize(&self.get_latencies, self.get_total_size, self.get_seen)
+		summarize(&self.get_latencies, self.get_total_size, self.get_seen, self.get_ns_sum)
 	}
 
 	/// Same SET numbers `print_set_stats` prints, as scalars.
 	pub fn set_summary(&self) -> OpSummary {
-		summarize(&self.set_latencies, self.set_total_size, self.set_seen)
+		summarize(&self.set_latencies, self.set_total_size, self.set_seen, self.set_ns_sum)
 	}
 }
 
@@ -670,7 +705,7 @@ fn estimated_total_time(times: &[(Instant, Duration)], true_count: u64) -> Durat
 	sum.mul_f64(true_count as f64 / times.len() as f64)
 }
 
-fn print_stats(label: &'static str, times: &[(Instant, Duration)], true_count: u64) {
+fn print_stats(label: &'static str, times: &[(Instant, Duration)], true_count: u64, exact_ns: u128) {
 	let latencies = times
 		.iter()
 		.map(|(_, duration)| duration.as_nanos() as f64)
@@ -695,7 +730,7 @@ fn print_stats(label: &'static str, times: &[(Instant, Duration)], true_count: u
 	}
 
 	print_dist(&mut data);
-	print_simple_stats(label, &data);
+	print_simple_stats(label, &data, true_count, exact_ns);
 }
 
 fn print_dist(data: &mut LatencyData) {
@@ -738,22 +773,38 @@ fn print_dist(data: &mut LatencyData) {
 	table.print(&mut stdout);
 }
 
-fn print_simple_stats(label: &'static str, data: &LatencyData) {
-	let total_time = data
+fn print_simple_stats(label: &'static str, data: &LatencyData, true_count: u64, exact_ns: u128) {
+	let sample_time = data
 		.iter()
 		.sum::<f64>();
+	let sample_mean = sample_time / data.len() as f64;
+
+	// exm: the mean over EVERY operation when the exact total was kept; the retained sample's mean on its own line.
+	let exact = exact_ns > 0 && true_count > 0;
+	let (mean, total_time, n) = match exact {
+		true => (exact_ns as f64 / true_count as f64, exact_ns as f64, true_count as f64),
+		false => (sample_mean, sample_time, data.len() as f64),
+	};
 
 	println!(
 		"\n{label} avg latency:\t{}ns",
-		(total_time / data.len() as f64).round(),
+		mean.round(),
 	);
+
+	if exact {
+		println!(
+			"{label} sample-mean latency ({} retained):\t{}ns (the avg above is exact: every operation)",
+			data.len(),
+			sample_mean.round(),
+		);
+	}
 
 
 	// for ms
 	//let rate = data.len() as f64 / (total_time / 1_000_000.0);
 
 	// want as nanos
-	let rate = data.len() as f64 / (total_time / 1_000_000_000.0);
+	let rate = n / (total_time / 1_000_000_000.0);
 
 	println!(
 		"{label}s/sec:\t{}",

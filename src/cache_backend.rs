@@ -172,10 +172,6 @@ use paper_cache::{TieredBuffer, CacheTierSize};
 pub type TraceKey = Box<[u8]>;
 
 pub trait CacheBackend: Send + Sync {
-    /// SCRATCH (bp-promoload, net): open this thread's connection now, before the replay (the remote backend's;
-    /// nothing for the in-process cache).
-    fn connect_hint(&self) {}
-
     /// DIAGNOSTIC (`PAPER_BENCH_DIAG=1`): whether `key` is in the fast tier now
     /// (`None` when the backend cannot tell). Called OUTSIDE the timed region, and
     /// only when the diagnostics are on.

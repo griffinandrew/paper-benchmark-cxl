@@ -301,9 +301,6 @@ impl BenchmarkClient {
 
     
     pub fn run(&mut self) -> Result<Stats, Box<dyn Error + Send + Sync>> {
-        // net: open this thread's connection to a --remote server now (a no-op for the in-process cache).
-        self.client.connect_hint();
-
         let max_wait = Duration::from_secs(20);
 
         let mut accesses_handled: u64 = 0;
