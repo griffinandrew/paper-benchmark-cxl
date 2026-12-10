@@ -464,6 +464,8 @@ mod stats;
 mod cache_backend;
 mod summary;
 mod trace_source;
+// SCRATCH (bp-promoload, net): network mode: `--serve PORT` (the cache as a TCP server) and `--remote HOST:PORT`.
+mod net;
 
 //use paper_cache::allocator::HybridObjects;
 
@@ -622,6 +624,16 @@ struct Args {
     /// latency is the number you care about.
     #[arg(long, value_name = "N", default_value_t = 0)]
     max_latency_samples: usize,
+
+    /// SCRATCH (bp-promoload, net): run as the cache SERVER on 127.0.0.1:PORT: the cache built as the in-process
+    /// run builds it, behind paper-server's request loop (`net.rs`); serves until the launcher's SHUTDOWN.
+    #[arg(long, value_name = "PORT", conflicts_with = "remote")]
+    serve: Option<u16>,
+
+    /// SCRATCH (bp-promoload, net): run as the CLIENT of a `--serve` server at HOST:PORT instead of an in-process
+    /// cache: one connection per client thread, one request in flight.
+    #[arg(long, value_name = "HOST:PORT")]
+    remote: Option<String>,
 }
 
 
@@ -721,6 +733,12 @@ fn main() {
 
     let args = Args::parse();
 
+    // net: the server mode builds the cache, serves it, and returns: nothing of the client below runs.
+    if let Some(port) = args.serve {
+        crate::net::serve(port, args.cache_max_size);
+        return;
+    }
+
     assert!(args.clients > 0);
 
     let (sender, receiver) = bounded::<ClientEvent>(args.clients as usize);
@@ -742,7 +760,10 @@ fn main() {
     // own methods already do, and are designed for concurrent shared use).
     // `--use-cache` has no real effect either way here (see the comment
     // below) -- both branches already built the same in-process cache.
-    let backend: Arc<dyn CacheBackend> = if args.use_cache {
+    // net: the client of a --serve server: no in-process cache at all.
+    let backend: Arc<dyn CacheBackend> = if let Some(addr) = args.remote.as_deref() {
+        Arc::new(crate::net::RemoteBackend::new(addr).expect("Could not reach the --remote server"))
+    } else if args.use_cache {
         Arc::new(
             PaperCacheBackend::new(args.cache_max_size)
                 .expect("Could not create PaperCacheBackend"),
@@ -1103,7 +1124,8 @@ fn main() {
     // set. jemalloc's own atexit `stats_print` runs after the drop, when
     // `allocated` has already fallen to a few MB and the ratios are
     // meaningless. `None` unless the build actually links jemalloc.
-    if let Some(jemalloc_stats) = paper_cache::jemalloc_stats() {
+    // net: a client's allocator is not the cache's; the server prints its own.
+    if let (None, Some(jemalloc_stats)) = (args.remote.as_ref(), paper_cache::jemalloc_stats()) {
         eprintln!("{jemalloc_stats}");
     }
 
