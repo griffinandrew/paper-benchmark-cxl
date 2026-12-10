@@ -1056,7 +1056,10 @@ fn main() {
         }
     }
 
-    //drop(sender);
+    // hfx: clients now stop as soon as the queue is empty instead of idling 20 s,
+    // so the counters below are read at replay end. The 20 s hold for the
+    // harness's end-of-run snapshot moved to the end of main (PAPER_BENCH_TAIL_S).
+    drop(sender);
 
     for task in tasks {
         stats += task
@@ -1069,11 +1072,23 @@ fn main() {
     // -- restore chronological order once here, which is all
     // `save_latency_plot` below actually needs it for.
     stats.sort_by_time();
+    let hfx_last_done = std::time::Instant::now();
 
     stats.print_ping_stats();
     crate::cache_backend::wp_report();
     stats.print_get_stats();
     stats.print_set_stats();
+
+    // hfx: one wall-clock total. Counts every timed operation: GET hits + SETs
+    // (read-through counts each miss once, as its SET). Span = first operation's
+    // start to the moment the last client finished. Exact, not sampled.
+    if let Some(t0) = stats.first_op() {
+        let (g, s) = stats.op_counts();
+        let span = hfx_last_done.duration_since(t0).as_secs_f64();
+        if span > 0.0 {
+            println!("\nTOTAL ops/sec (wall):\t{:.0}\t(gets {} + sets {} over {:.3} s)", (g + s) as f64 / span, g, s, span);
+        }
+    }
 
     // Read after every client has joined, so the counters cover the whole
     // run. The tier gauges (unlike the monotonic promotion/demotion/eviction
@@ -1153,6 +1168,22 @@ fn main() {
 
     //paper_cache::report_set(tsc_hz);
     //paper_cache::report_get(tsc_hz);
+
+    // hfx: keep the process and cache alive as the old client tail did, so the
+    // harness's end snapshot (numa_maps etc., taken 8 s after "Replayed") still
+    // runs. Nothing is timed here. The counters printed above were read at replay end;
+    // this line shows what the background threads did afterwards.
+    let tail_s: u64 = match std::env::var("PAPER_BENCH_TAIL_S") {
+        Ok(v) => v.trim().parse().unwrap_or_else(|_| panic!("PAPER_BENCH_TAIL_S={v:?}: want whole seconds")),
+        Err(_) => 20,
+    };
+    if trace_source.is_some() && tail_s > 0 {
+        println!("\nHOLD {tail_s} s for the end-of-run snapshot (nothing timed)");
+        std::thread::sleep(std::time::Duration::from_secs(tail_s));
+        if let Some(h) = backend.cache_report().and_then(|r| r.hybrid) {
+            println!("AFTER_HOLD promotions={} demotions={} evictions={}", h.promotions, h.demotions, h.evictions);
+        }
+    }
 }
 
 fn get_trace_timespan<P>(path: P) -> io::Result<u64>

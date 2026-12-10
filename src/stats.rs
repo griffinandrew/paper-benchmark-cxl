@@ -56,6 +56,8 @@ pub struct Stats {
 	/// count; the reservoirs above are only for the percentiles (a 100,000-sample mean moved 2-20% between runs).
 	get_ns_sum: u128,
 	set_ns_sum: u128,
+	/// hfx: start of the earliest GET/SET on any client (exact, not sampled).
+	first_op: Option<Instant>,
 	ping_ns_sum: u128,
 
 	/// Uniform reservoir of returned GET sizes (Algorithm R, same cap as the
@@ -206,6 +208,7 @@ impl Stats {
 	}
 
 	pub fn store_get_time(&mut self, instant: Instant) {
+		if self.first_op.is_none() { self.first_op = Some(instant); }
 		self.get_seen += 1;
 		let seen = self.get_seen;
 		let took = instant.elapsed();
@@ -261,6 +264,7 @@ impl Stats {
 	}
 
 	pub fn store_set_time(&mut self, instant: Instant) {
+		if self.first_op.is_none() { self.first_op = Some(instant); }
 		self.set_seen += 1;
 		let seen = self.set_seen;
 		let took = instant.elapsed();
@@ -576,6 +580,7 @@ impl AddAssign for Stats {
 		self.ping_ns_sum += rhs.ping_ns_sum;
 		self.get_ns_sum += rhs.get_ns_sum;
 		self.set_ns_sum += rhs.set_ns_sum;
+		self.first_op = match (self.first_op, rhs.first_op) { (Some(a), Some(b)) => Some(a.min(b)), (a, b) => a.or(b) };
 
 		if self.max_samples == 0 {
 			self.max_samples = rhs.max_samples;
@@ -682,6 +687,10 @@ fn summarize(times: &[(Instant, Duration)], total_bytes: u64, true_count: u64, e
 }
 
 impl Stats {
+	/// hfx: exact first-operation start and the true GET/SET counts.
+	pub fn first_op(&self) -> Option<Instant> { self.first_op }
+	pub fn op_counts(&self) -> (u64, u64) { (self.get_seen, self.set_seen) }
+
 	/// Same GET numbers `print_get_stats` prints, as scalars.
 	pub fn get_summary(&self) -> OpSummary {
 		summarize(&self.get_latencies, self.get_total_size, self.get_seen, self.get_ns_sum)
